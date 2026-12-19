@@ -4,16 +4,25 @@ import { ATTACK_OFFER_TX, FIRST_BORROW_TIME, replayYieldBlox } from "../../engin
 import { scanBlendPool } from "../../blend/src/index.js";
 import { emitWatchEvent, evaluateWatchSnapshot, pollHorizonOnce } from "./watch.js";
 import { formatListingReport, oneLineError } from "./report.js";
+import {
+  formatAuditMarkdown,
+  runLiveOracleAudit,
+  runLiveOracleWatch,
+  runOracleWatchReplayYieldBlox,
+} from "./oracle.js";
 
 function usage(): void {
   console.log(`Thin Ice - Oracle-manipulation risk radar for Stellar lending pools (read-only)
 
 Usage:
   thinice replay yieldblox [--json]
-  thinice metric <ASSET...> [--json]
+  thinice metric <ASSET...> [--json | --report]
   thinice scan <POOL_CONTRACT_ID> [--full] [--json]
   thinice watch <CODE:ISSUER> [--webhook <URL>] [--once] [--interval <sec>]
   thinice watch --replay [--webhook <URL>]
+  thinice oracle watch [--pool <POOL_ID>] [--full] [--log <FILE>] [--webhook <URL>] [--once] [--interval <sec>]
+  thinice oracle watch --replay yieldblox [--pool historical] [--full]
+  thinice oracle audit --days <N>
 `);
 }
 
@@ -35,9 +44,15 @@ const fullFlag = args.includes("--full");
 const replayFlag = args.includes("--replay");
 const onceFlag = args.includes("--once");
 const webhookUrl = getFlagValue(args, "--webhook");
+const logPath = getFlagValue(args, "--log");
+const poolArg = getFlagValue(args, "--pool");
+const daysArg = getFlagValue(args, "--days");
 const intervalSec = Number(getFlagValue(args, "--interval") ?? "60");
+const jumpArg = getFlagValue(args, "--jump");
+const devArg = getFlagValue(args, "--dev");
+const thinArg = getFlagValue(args, "--thin");
 const skipIdx = new Set<number>();
-for (const name of ["--webhook", "--interval"]) {
+for (const name of ["--webhook", "--interval", "--log", "--pool", "--days", "--jump", "--dev", "--thin"]) {
   const i = args.indexOf(name);
   if (i >= 0 && i + 1 < args.length) skipIdx.add(i + 1);
 }
@@ -170,6 +185,62 @@ if (cmd === "replay") {
         });
       }
     }
+  }
+} else if (cmd === "oracle") {
+  const sub = positional[1];
+  const thresholds = {
+    ...(jumpArg ? { jumpMultiple: Number(jumpArg) } : {}),
+    ...(devArg ? { deviationTolerancePct: Number(devArg) } : {}),
+    ...(thinArg ? { thinBucketUsd: Number(thinArg) } : {}),
+  };
+  if (sub === "watch") {
+    if (replayFlag) {
+      const target = positional[2] ?? "yieldblox";
+      if (target !== "yieldblox") {
+        console.error(`Unknown oracle replay target '${target}'. Supported: yieldblox`);
+        process.exit(1);
+      }
+      const { alerts } = runOracleWatchReplayYieldBlox({
+        poolHistorical: poolArg === "historical",
+        fullPoolId: fullFlag,
+        thresholds,
+      });
+      for (const a of alerts) {
+        process.stdout.write(JSON.stringify(a) + "\n");
+      }
+    } else {
+      try {
+        await runLiveOracleWatch({
+          poolId: poolArg,
+          fullPoolId: fullFlag,
+          logPath,
+          webhookUrl,
+          intervalSec: Number(getFlagValue(args, "--interval") ?? "30"),
+          once: onceFlag,
+          thresholds,
+        });
+      } catch (err) {
+        console.error(`Error in oracle watch: ${oneLineError(err)}`);
+        process.exit(1);
+      }
+    }
+  } else if (sub === "audit") {
+    const days = Number(daysArg ?? "1");
+    try {
+      const { jsonPath, mdPath, report } = await runLiveOracleAudit(days);
+      if (asJson) {
+        console.log(JSON.stringify(report, null, 2));
+      } else {
+        console.log(formatAuditMarkdown(report));
+        console.error(`Saved reports: ${jsonPath}, ${mdPath}`);
+      }
+    } catch (err) {
+      console.error(`Error in oracle audit: ${oneLineError(err)}`);
+      process.exit(1);
+    }
+  } else {
+    console.error("Usage: thinice oracle <watch|audit> ...");
+    process.exit(1);
   }
 } else {
   console.error(`Unknown command '${cmd}'.`);

@@ -1,0 +1,78 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/wisdomdivine/thin-ice/blob/main/docs/alert.schema.json",
+  "title": "Thin Ice Oracle Watch Alert",
+  "type": "object",
+  "required": [
+    "t",
+    "kind",
+    "severity",
+    "asset",
+    "record",
+    "previous",
+    "expected",
+    "deviationPct",
+    "bucket",
+    "evidence"
+  ],
+  "properties": {
+    "t": { "type": "string", "format": "date-time" },
+    "kind": {
+      "type": "string",
+      "enum": [
+        "JUMP",
+        "DEVIATION",
+        "UNEXPLAINED_CHANGE",
+        "THIN_BUCKET",
+        "ORACLE_LIVENESS",
+        "RECORD_CORRECTED",
+        "STALE_PRICE_PERSISTS"
+      ]
+    },
+    "severity": {
+      "type": "string",
+      "enum": ["critical", "warning", "info"]
+    },
+    "asset": {
+      "type": "object",
+      "required": ["code", "issuer", "index"],
+      "properties": {
+        "code": { "type": "string" },
+        "issuer": { "type": ["string", "null"] },
+        "index": { "type": "integer" }
+      }
+    },
+    "record": {
+      "type": "object",
+      "required": ["ts", "price", "ledger", "txHash"],
+      "properties": {
+        "ts": { "type": "integer" },
+        "price": { "type": "number" },
+        "ledger": { "type": "integer" },
+        "txHash": { "type": "string" }
+      }
+    },
+    "previous": { "type": ["number", "null"] },
+    "expected": { "type": ["number", "null"] },
+    "deviationPct": { "type": ["number", "null"] },
+    "bucket": {
+      "type": "object",
+      "required": ["trades", "usdVolume"],
+      "properties": {
+        "trades": { "type": "integer" },
+        "usdVolume": { "type": "number" }
+      }
+    },
+    "evidence": { "type": "string" },
+    "pool": {
+      "type": "object",
+      "properties": {
+        "poolId": { "type": "string" },
+        "poolStatus": { "type": "string" },
+        "cFactor": { "type": "number" },
+        "exposureBasisUsd": { "type": "number" },
+        "runbook": { "type": "string" }
+      }
+    }
+  }
+}
