@@ -11,7 +11,7 @@ export type ChartPoint = {
 
 /**
  * Dependency-free SVG log-scale chart of USTRY Reflector records & predicted VWAP (00:00Z-00:35Z)
- * with flat Mercor-style animated hover/focus tooltips.
+ * with continuous carry-forward predicted line, pathLength draw animation, and flat tooltips.
  */
 export function PriceChart({ points }: { points: ChartPoint[] }) {
   const [hovered, setHovered] = useState<number | null>(null);
@@ -32,12 +32,29 @@ export function PriceChart({ points }: { points: ChartPoint[] }) {
   const xOf = (i: number) =>
     PAD.left + (points.length > 1 ? (i / (points.length - 1)) * innerW : innerW / 2);
 
+  // Continuous carry-forward predicted VWAP series (falls back to prior value on empty buckets)
+  let lastPred: number | null = null;
+  const predictedSeries = points.map((p) => {
+    if (p.predictedUsd != null) {
+      lastPred = p.predictedUsd;
+      return { value: p.predictedUsd, isCarry: false };
+    }
+    return lastPred != null ? { value: lastPred, isCarry: true } : null;
+  });
+
   const onchainPath = points
     .map((p, i) => `${i === 0 ? "M" : "L"} ${xOf(i).toFixed(1)} ${yOf(p.onchainUsd).toFixed(1)}`)
     .join(" ");
 
+  const predictedPath = predictedSeries
+    .map((s, i) => (s ? `${xOf(i).toFixed(1)},${yOf(s.value).toFixed(1)}` : null))
+    .filter((v): v is string => v !== null)
+    .map((pt, idx) => `${idx === 0 ? "M" : "L"} ${pt}`)
+    .join(" ");
+
   const yTicks = [1, 10, 100];
   const active = hovered !== null ? points[hovered] : null;
+  const activePred = hovered !== null ? predictedSeries[hovered] : null;
   const activeX = hovered !== null ? (xOf(hovered) / W) * 100 : 0;
   const alignRight = activeX > 65;
 
@@ -49,11 +66,11 @@ export function PriceChart({ points }: { points: ChartPoint[] }) {
         </div>
         <div className="flex items-center gap-5 text-[12.5px] text-[#6B7280]">
           <span className="flex items-center gap-1.5">
-            <span className="h-2 w-2 rounded-full bg-[#0D9488]" />
+            <span className="h-[2px] w-3.5 bg-[#0D9488]" />
             On-chain set_price
           </span>
           <span className="flex items-center gap-1.5">
-            <span className="h-2 w-2 rounded-full bg-[#4F46E5]" />
+            <span className="h-[2px] w-3.5 border-t-2 border-dashed border-[#4F46E5]" />
             Predicted VWAP
           </span>
         </div>
@@ -95,11 +112,33 @@ export function PriceChart({ points }: { points: ChartPoint[] }) {
             />
           )}
 
-          <path d={onchainPath} fill="none" stroke="#0D9488" strokeWidth="2" />
+          <motion.path
+            d={onchainPath}
+            fill="none"
+            stroke="#0D9488"
+            strokeWidth="2"
+            initial={{ pathLength: 0 }}
+            animate={{ pathLength: 1 }}
+            transition={{ duration: 0.55, ease: "easeOut" }}
+          />
+
+          {predictedPath && (
+            <motion.path
+              d={predictedPath}
+              fill="none"
+              stroke="#4F46E5"
+              strokeWidth="1.75"
+              strokeDasharray="4 4"
+              initial={{ pathLength: 0, opacity: 0.4 }}
+              animate={{ pathLength: 1, opacity: 0.9 }}
+              transition={{ duration: 0.6, delay: 0.1, ease: "easeOut" }}
+            />
+          )}
 
           {points.map((p, i) => {
             const isActive = hovered === i;
             const colW = points.length > 1 ? innerW / (points.length - 1) : innerW;
+            const pred = predictedSeries[i];
             return (
               <g key={p.tsSec}>
                 <circle
@@ -109,12 +148,12 @@ export function PriceChart({ points }: { points: ChartPoint[] }) {
                   fill="#0D9488"
                   className="transition-all duration-150"
                 />
-                {p.predictedUsd != null && (
+                {pred && (
                   <circle
                     cx={xOf(i)}
-                    cy={yOf(p.predictedUsd)}
-                    r={isActive ? "5" : "3"}
-                    fill="none"
+                    cy={yOf(pred.value)}
+                    r={isActive ? "5" : pred.isCarry ? "2.5" : "3.5"}
+                    fill={pred.isCarry ? "#FFFFFF" : "none"}
                     stroke="#4F46E5"
                     strokeWidth="2"
                     className="transition-all duration-150"
@@ -166,7 +205,7 @@ export function PriceChart({ points }: { points: ChartPoint[] }) {
                 right: alignRight ? `calc(${100 - activeX}% + 10px)` : undefined,
                 top: "12px",
               }}
-              className="pointer-events-none absolute z-10 min-w-[210px] rounded-xl border border-[#ECEEF2] bg-white px-3.5 py-2.5 text-[12.5px] text-[#374151]"
+              className="pointer-events-none absolute z-10 min-w-[220px] rounded-xl border border-[#ECEEF2] bg-white px-3.5 py-2.5 text-[12.5px] text-[#374151]"
             >
               <div className="mb-1.5 font-semibold text-[#1E2433]">{active.label} UTC</div>
               <div className="flex items-center justify-between gap-4">
@@ -182,14 +221,16 @@ export function PriceChart({ points }: { points: ChartPoint[] }) {
                   Predicted
                 </span>
                 <span className="font-medium text-[#1E2433]">
-                  {active.predictedUsd != null ? `$${active.predictedUsd.toFixed(6)}` : "empty (repeated)"}
+                  {activePred
+                    ? `$${activePred.value.toFixed(6)}${activePred.isCarry ? " (carried)" : ""}`
+                    : "n/a"}
                 </span>
               </div>
-              {active.predictedUsd != null && (
+              {activePred && (
                 <div className="mt-1.5 border-t border-[#ECEEF2] pt-1.5 flex items-center justify-between gap-4 text-[11.5px] text-[#6B7280]">
                   <span>Diff</span>
                   <span className="font-medium text-[#4F46E5]">
-                    {(((active.predictedUsd - active.onchainUsd) / active.onchainUsd) * 100).toFixed(4)}%
+                    {(((activePred.value - active.onchainUsd) / active.onchainUsd) * 100).toFixed(4)}%
                   </span>
                 </div>
               )}
