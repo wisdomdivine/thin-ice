@@ -14,6 +14,8 @@ export const REFLECTOR_RESOLUTION_SEC = 300;
  */
 export const MIN_VOLUME_STROOPS = 100n;
 export const REFLECTOR_DEX_MAINNET = "CALI2BYU2JE6WVRUFYTS6MSBNEHGJ35P4AVCZYF3B6QOE3QKOB2PLE6M";
+/** Historical, on-ice YieldBlox V2 pool (public in Blend deployments and Feb 2026 incident reports). */
+export const YIELDBLOX_POOL_HISTORICAL_ON_ICE = "CCCCIQSDILITHMM7PBSLVDT5MISSY7R26MNZXCX4H7J5JQ5FPIYOGYFS";
 export const YIELDBLOX_ORACLE_AGG = "CD74A3C54EKUVEGUC6WNTUPOTHB624WFKXN3IYTFJGX3EHXDXHCYMXXR";
 
 // Golden incident constants (see docs/method.md for provenance labeling)

@@ -93,3 +93,16 @@ Verified on `2026-12-19`:
 - **DefiLlama check (`https://api.llama.fi/protocols`):** `Blend Pools V2` reports **`$99,128,201.49`** TVL on Stellar, confirming active Blend V2 pools exist outside `blend-utils/mainnet.contracts.json`.
 - **Horizon check:** `GET /accounts/{factoryV2}/operations` returns `HTTP 400` because Horizon `/accounts/` only accepts `G...` accounts, not `C...` contract IDs.
 - Because `factoryV2` does not expose `get_all_pools()` and `reward_zone()` is currently empty, `thinice scan <POOL_ID>` is **address-based**.
+
+## Dec 14, 2026 Decisive Test (288 v2 Records, No Horizon Page Cap)
+
+Using `scripts/decisive-test-dec14.mjs` and the pinned Soroban RPC event fixture `fixtures/amm_events_2026_12_14_19.json` (`41,447` events across `13` Aqua and `3` SushiSwap V3 pools, ledgers `65983023..66069408`), raw output saved in `docs/decisive_test_dec14_results.json`:
+
+| Asset (idx) | Trades (pages) | Model A: SDEX+Classic (`p50` / `p95` / `max`) | Model B: +Aqua/Sushi trades (`p50` / `p95` / `max`) | Model C: +Aqua const-prod reserves (`p50` / `p95` / `max`) | Exact |
+| --- | --- | --- | --- | --- | --- |
+| `XLM` (`7`) | `40,061` (`201`) | `287/288` (`0.0624%` / `0.1704%` / `0.2461%`) | `287/288` (`0.0740%` / `0.1640%` / `0.2453%`) | `287/288` (`0.0514%` / `0.1470%` / `0.5378%`) | `0/287` |
+| `EURC` (`9`) | `4,882` (`25`) | `283/288` (`0.1240%` / `0.3663%` / `0.4791%`) | `283/288` (`0.1240%` / `0.3663%` / `0.4791%`) | `283/288` (`0.1200%` / `0.3663%` / `0.4791%`) | `0/283` |
+| `PYUSD` (`50`) | `2,232` (`12`) | `190/288` (`0.0098%` / `0.0889%` / `0.0935%`) | `195/288` (`0.0106%` / `0.0890%` / `0.1108%`) | `190/288` (`0.0098%` / `0.0889%` / `0.0935%`) | `0/190` |
+| `USTRY` (`13`) | `894` (`5`) | `178/288` (`0.1736%` / `0.2360%` / `0.2719%`) | `192/288` (`0.1738%` / `0.3007%` / `0.3010%`) | `192/288` (`0.1730%` / `0.2261%` / `0.2719%`) | `0/178` |
+
+**Unconfirmed hypothesis for the remaining gap:** Based on `reflector-stellar-connector/src/pools/index.js:18-22` and `pools-data-aggregator.js`, we hypothesize the residual comes from (1) concentrated/stableswap pool instance reserve snapshots every 300s (we only have event deltas, not baseline ledger snapshots), (2) standing reserves weighted in quiet buckets, and (3) cross-asset routing (`asset/XLM` converted via `XLM/USDC`). See [QUESTIONS_FOR_REFLECTOR.md](QUESTIONS_FOR_REFLECTOR.md).

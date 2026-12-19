@@ -26,7 +26,7 @@ describe("Blend config parser", () => {
     assert.deepEqual(parseAggregatorAssetConfigs(undefined), []);
   });
 
-  it("keeps no live pool IDs in source and parses local pools config with synthetic IDs", () => {
+  it("keeps no active live pool IDs in source and parses local pools config with synthetic IDs", () => {
     assert.deepEqual(KNOWN_BLEND_MAINNET_POOLS, []);
     const synthetic = JSON.stringify([
       { name: "SynthPoolA", id: "CSYNTHETICPOOL000000000000000000000000000000000000000001", version: "v2" },
