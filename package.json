@@ -9,10 +9,12 @@
   },
   "scripts": {
     "build": "tsc -p tsconfig.json",
+    "pretest": "npm run build",
     "test": "node --test dist/packages/*/src/*.test.js",
     "demo": "npm run build && node dist/packages/cli/src/index.js replay yieldblox",
     "demo:live": "npm run build && node dist/packages/cli/src/index.js metric XLM USDC EURC USTRY",
     "thinice": "node dist/packages/cli/src/index.js",
+    "web:setup": "npm --prefix web ci",
     "web": "npm --prefix web run dev",
     "web:build": "npm --prefix web run build"
   },
