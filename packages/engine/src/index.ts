@@ -238,7 +238,7 @@ export function replayYieldBlox(
   // Note: Reflector getVWAP(quoteVolume, baseVolume, 14) gives USDC per 1 USTRY scaled by 10^14
   const vwap14 = getVWAP(BigInt(attackBucket.quoteVolume), BigInt(attackBucket.baseVolume), TARGET_DECIMALS);
   const predictedUsd = Number(vwap14) / 1e14;
-  const errorPct = ((predictedUsd - ONCHAIN_PRICE_USD) / ONCHAIN_PRICE_USD) * 100;
+  const errorPct = vwap14.toString() === ONCHAIN_PRICE_14 ? 0 : ((predictedUsd - ONCHAIN_PRICE_USD) / ONCHAIN_PRICE_USD) * 100;
 
   const firstBorrowSec = Math.floor(Date.parse(FIRST_BORROW_TIME) / 1000);
   const deltaSec = (iso: string) => firstBorrowSec - Math.floor(Date.parse(iso) / 1000);
