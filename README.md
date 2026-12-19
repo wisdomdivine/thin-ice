@@ -6,26 +6,32 @@
 
 ---
 
-## 30-Second Quickstart (offline, zero keys)
+## How to run (one command)
 
 ```bash
 npm ci && npm run demo
 ```
+
+Runs on Stellar mainnet, read-only. Contract IDs and transaction hashes: see [On-chain references](#method--on-chain-references) below.
 
 Replays the Feb 22, 2026 YieldBlox exploit from SHA-256-verified pinned fixtures in `fixtures/`, prints the Reflector 300s VWAP reproduction (`$106.737283`, `0.0000%` error), the Feb 15-21 daily `print_to_move_10x` table, and the timeline split between `[public_trades]` and `[on_chain]`.
 
 ### Other Commands
 
 ```bash
-npm test                                    # builds via pretest, runs 20/20 tests across 7 suites
+npm test                                    # builds via pretest, runs 24/24 tests across 8 suites
 npm run demo:live                           # live 24h metrics for XLM, USDC, EURC, USTRY
 npm run thinice -- replay yieldblox --json  # JSON replay report
 npm run thinice -- metric XLM EURC          # live 24h print_to_move (k=2, 10, 100)
+npm run thinice -- metric USTRY --report    # one-page markdown listing report (heuristic grade B cap)
 npm run thinice -- scan <POOL_ID>           # address-based read-only Blend V2 scan (redacted locally)
+npm run thinice -- watch USTRY:GCRYUGD5NVARGXT56XEZI5CIFCQETYHAPQQTHO2O3IQZTHDH4LATMYWC --once
 npm run thinice -- watch --replay           # emit JSONL alerts against YieldBlox fixtures
 node scripts/generate-web-report.mjs        # regenerate web/public/report.json from CLI + fixtures
 npm run web:setup && npm run web            # install web deps and start local dashboard
 ```
+
+Sample outputs in [examples/](examples/): [`replay.json`](examples/replay.json), [`metric_xlm_eurc.json`](examples/metric_xlm_eurc.json), [`scan_historical_pool.json`](examples/scan_historical_pool.json), [`listing_report_ustry.md`](examples/listing_report_ustry.md).
 
 ---
 
@@ -61,6 +67,8 @@ Status: on_ice | Worst grade: D
 Note: Grades are a heuristic (A-F). Live scan output stays local; do not publish ranked exploitable pools.
 ```
 
+USTRY's collateral factor was set to `0` after the incident; its Feb 21 grade in the replay is **`F`**.
+
 ---
 
 ## Screenshots
@@ -77,12 +85,22 @@ Note: Grades are a heuristic (A-F). Live scan output stays local; do not publish
 |---|---|
 | **Working Product (30)** | `npm ci && npm run demo` runs offline in **`~4s`** (measured `3.45s` in a fresh clone); `.github/workflows/ci.yml` runs typecheck (root + `web/`), tests, demo, and clean-checkout verification; `thinice scan` and `thinice watch` run read-only against mainnet (Protocol 30, `@stellar/stellar-sdk@17.4.0`). |
 | **Innovation (25)** | Distinct from **read-time price guards** (which reject bad ticks at borrow time), **static contract scanners** (which check Soroban code), and **post-incident forensics** (which explain past attacks), Thin Ice scores *pre-attack* listing fragility via `print_to_move` and reproduces Reflector `CALI2BY...` (`fixtures/reflector_week_2026_02_15.json`): **`553/553` (`100%`) exact 14-decimal integer matches** using `MIN_VOLUME = 100` stroops, and **`1,452/1,452`** empty-bucket repeats. |
-| **Market Fit (25)** | Built around three workflows: curators screening collateral (`metric`), risk teams alerting live (`watch`), and auditors attaching deterministic JSON (`replay`/`scan`), with `NOT_ASSESSED` guards for non-DEX-only feeds. **Validation status:** ready for outreach (links to be added after external tester runs per [docs/VALIDATION.md](docs/VALIDATION.md)). |
-| **Code Quality (20)** | Strict TypeScript, frozen `contracts/types.ts`, zero API keys, **no active pool IDs in tracked files**, `20/20` tests across `7` suites (`engine.test.ts`, `blend.test.ts`, `cli.test.ts`, `watch.test.ts`), SHA-256 fixture manifest, [SECURITY.md](SECURITY.md), [CONTRIBUTING.md](CONTRIBUTING.md). |
+| **Market Fit (25)** | Built around three workflows: curators screening collateral (`metric`), risk teams alerting live (`watch`), and auditors attaching deterministic JSON (`replay`/`scan`), with `NOT_ASSESSED` guards for non-DEX-only feeds. **External validation:** none recorded yet. To validate on your own assets, follow [docs/VALIDATION.md](docs/VALIDATION.md). |
+| **Code Quality (20)** | Strict TypeScript, frozen `contracts/types.ts`, zero API keys, **no active pool IDs in tracked files**, `24/24` tests across `8` suites (`engine.test.ts`, `blend.test.ts`, `cli.test.ts`, `watch.test.ts`, `report.test.ts`), SHA-256 fixture manifest, [SECURITY.md](SECURITY.md), [CONTRIBUTING.md](CONTRIBUTING.md). |
 
 ---
 
-## Method & Verified On-Chain References
+## Validation log
+
+*External validation: none recorded yet. To validate on your own assets, follow [docs/VALIDATION.md](docs/VALIDATION.md).*
+
+| Date | Tester | Asset / workflow | Result link |
+| --- | --- | --- | --- |
+| *(pending)* | | | |
+
+---
+
+## Method & On-chain references
 
 Price guards like CrossCheck and Parallax refuse a bad price at read time. Thin Ice tells pool operators, curators, and auditors which assets should not be collateral in the first place, and warns when a manipulation print lands. See [docs/method.md](docs/method.md) and [docs/demo-script.md](docs/demo-script.md).
 
@@ -94,7 +112,7 @@ Price guards like CrossCheck and Parallax refuse a bad price at read time. Thin 
 
 ### Dashboard Data Provenance
 
-All three tabs (`Timeline`, `Daily Print-to-Move`, `Grades`) read `web/public/report.json`, generated strictly by `node scripts/generate-web-report.mjs`. `cli.test.ts` asserts `web/public/report.json` replay and dual grades match CLI engine output (`computeExploitability` / `gradeExploitability`). The dashboard uses zero CDN fonts, zero API keys, and zero live pool addresses.
+All three tabs (`Timeline`, `Daily Print-to-Move`, `Grades`) read `web/public/report.json`, generated strictly by `node scripts/generate-web-report.mjs`. `cli.test.ts` asserts `web/public/report.json` replay and dual grades match CLI engine output (`computeExploitability` / `gradeExploitability`). The dashboard uses zero CDN fonts, zero API keys, and **no active pool addresses**.
 
 ---
 

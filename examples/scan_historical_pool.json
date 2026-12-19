@@ -1,0 +1,97 @@
+{
+  "pool": "CCCCIQ...GYFS (use --full to show address locally)",
+  "status": "on_ice",
+  "reserves": [
+    {
+      "asset": "XLM",
+      "cFactor": 0.75,
+      "lFactor": 0.75,
+      "oracleSource": "CALI2BYU2JE6WVRUFYTS6MSBNEHGJ35P4AVCZYF3B6QOE3QKOB2PLE6M",
+      "maxAge": 900,
+      "maxDev": 0,
+      "maxDrainUsd": 20714.55,
+      "exploitability": 0.42,
+      "grade": "A"
+    },
+    {
+      "asset": "USDC",
+      "cFactor": 0.95,
+      "lFactor": 0.95,
+      "oracleSource": "CALI2BYU2JE6WVRUFYTS6MSBNEHGJ35P4AVCZYF3B6QOE3QKOB2PLE6M",
+      "maxAge": 900,
+      "maxDrainUsd": 64869.79,
+      "exploitability": 1.48,
+      "grade": "B"
+    },
+    {
+      "asset": "EURC",
+      "cFactor": 0,
+      "lFactor": 0.9,
+      "oracleSource": "CALI2BYU2JE6WVRUFYTS6MSBNEHGJ35P4AVCZYF3B6QOE3QKOB2PLE6M",
+      "maxAge": 900,
+      "maxDev": 10,
+      "maxDrainUsd": 81934.93,
+      "exploitability": 0,
+      "grade": "A",
+      "reason": "Collateral factor is 0 (cannot be borrowed against)"
+    },
+    {
+      "asset": "AQUA",
+      "cFactor": 0,
+      "lFactor": 0.5,
+      "oracleSource": "CALI2BYU2JE6WVRUFYTS6MSBNEHGJ35P4AVCZYF3B6QOE3QKOB2PLE6M",
+      "maxAge": 900,
+      "maxDev": 0,
+      "maxDrainUsd": 81924.29,
+      "exploitability": 0,
+      "grade": "A",
+      "reason": "Collateral factor is 0 (cannot be borrowed against)"
+    },
+    {
+      "asset": "USDGLO",
+      "cFactor": 0,
+      "lFactor": 0.9,
+      "oracleSource": "CALI2BYU2JE6WVRUFYTS6MSBNEHGJ35P4AVCZYF3B6QOE3QKOB2PLE6M",
+      "maxAge": 900,
+      "maxDrainUsd": 81544.83,
+      "exploitability": 0,
+      "grade": "A",
+      "reason": "Collateral factor is 0 (cannot be borrowed against)"
+    },
+    {
+      "asset": "USTRY",
+      "cFactor": 0,
+      "lFactor": 0.9,
+      "oracleSource": "CALI2BYU2JE6WVRUFYTS6MSBNEHGJ35P4AVCZYF3B6QOE3QKOB2PLE6M",
+      "maxAge": 900,
+      "maxDev": 10,
+      "maxDrainUsd": 82175.4,
+      "exploitability": 0,
+      "grade": "A",
+      "reason": "Collateral factor is 0 (cannot be borrowed against)"
+    },
+    {
+      "asset": "CETES",
+      "cFactor": 0,
+      "lFactor": 0.8,
+      "oracleSource": "CALI2BYU2JE6WVRUFYTS6MSBNEHGJ35P4AVCZYF3B6QOE3QKOB2PLE6M",
+      "maxAge": 900,
+      "maxDev": 10,
+      "maxDrainUsd": 80391.86,
+      "exploitability": 0,
+      "grade": "A",
+      "reason": "Collateral factor is 0 (cannot be borrowed against)"
+    },
+    {
+      "asset": "PYUSD",
+      "cFactor": 0.9,
+      "lFactor": 0.9,
+      "oracleSource": "CALI2BYU2JE6WVRUFYTS6MSBNEHGJ35P4AVCZYF3B6QOE3QKOB2PLE6M",
+      "maxAge": 900,
+      "maxDrainUsd": 81947.83,
+      "exploitability": 363.81,
+      "grade": "D"
+    }
+  ],
+  "worst": "D"
+}
