@@ -17,3 +17,22 @@ jobs:
       - run: npm run build
       - run: npm test
       - run: npm run demo
+      - name: Build static web dashboard
+        run: |
+          npm --prefix web ci
+          npm --prefix web run build
+
+  fresh-clone-check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: Clone into clean directory and run demo
+        run: |
+          git clone --depth 1 https://github.com/wisdomdivine/thin-ice.git /tmp/thin-ice-clean
+          cd /tmp/thin-ice-clean
+          npm ci
+          npm run build
+          npm test
+          npm run demo
