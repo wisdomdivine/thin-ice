@@ -13,6 +13,14 @@ If running `thinice scan` against a live Blend V2 pool identifies a collateral r
 2. Give the operator reasonable time to mitigate (e.g., adjust collateral factors, add caps, or migrate oracle feeds) before any public mention.
 3. Do not publish step-by-step exploit instructions or rank live vulnerable pools publicly.
 
+## Contact (Private Disclosure First)
+Do **not** open a public issue with live pool contract IDs, exploit steps, or reserve-by-reserve grade outputs.
+
+To report a live oracle weakness or a security issue in Thin Ice:
+1. Use GitHub **Private Vulnerability Reporting** on this repository (`Security` tab -> `Report a vulnerability`), or contact the maintainer privately with the raw JSON report and reproduction steps.
+2. Include only the minimum facts needed to verify (asset pair, oracle feed, window, and reproduced metric).
+3. Wait for acknowledgement and reasonable remediation time before any public discussion.
+
 ## Evidence Labeling
 All claims in reports and documentation are labeled as one of:
 - **Verified on-chain** (with transaction hash, ledger number, or contract ID),
