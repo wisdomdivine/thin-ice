@@ -115,7 +115,7 @@ export function App() {
   const chainUsd = report ? (Number(report.replay.onchainPrice) / 1e14).toFixed(6) : "-";
 
   return (
-    <div id="top" className="flex min-h-screen flex-col bg-white text-[#1E2433]">
+    <div id="top" data-ready={report ? "true" : "false"} className="flex min-h-screen flex-col bg-white text-[#1E2433]">
       <Header />
 
       <main className="mx-auto w-full max-w-5xl flex-1 px-6 py-12 md:px-10 md:py-16">

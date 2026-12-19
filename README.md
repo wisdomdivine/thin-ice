@@ -69,7 +69,8 @@ node scripts/generate-web-report.mjs
 
 ## Limits
 
-- **Carry-forward mechanism:** Empty-bucket price repetition is **observed on-chain** (`1,453/2,005` updates, `72.47%`); the exact mechanism was **not found in `reflector-node` `master` source** for `ContractTypes.ORACLE`.
+- **Exact vs approximate reproduction:** `USTRY/USDC` (Feb 15-22, 2026, SDEX only) reproduces **`553/553` (100%)** Reflector records to all 14 decimal digits. In the **Dec 5, 2026 out-of-sample check** (`72` `v2 PriceUpdate` records, SDEX only), `PYUSD` (`p50` err `0.0519%`), `XLM` (`0.2648%`), and `USTRY` (`0.4722%`) are **approximate** because Aqua/Soroban AMM & cross-pair swaps now contribute volume; `EURC`'s live index was unverified.
+- **Carry-forward mechanism:** Empty-bucket price repetition is **observed on-chain** (`1,452/1,452` empty buckets repeated, `0` exceptions); the exact mechanism was **not found in `reflector-node` `master` source** for `ContractTypes.ORACLE`.
 - **Replayed, not claimed prevented:** This repo shows the Feb 2026 YieldBlox exploit **replayed** from public data; it does not claim what an undeployed tool "would have prevented."
 - **Active Blend V2 pool discovery:** DefiLlama reports **`$99.1M` TVL** on `Blend Pools V2`, while `backstopV2.reward_zone()` returns `[]` and `factoryV2` lacks `get_all_pools()`. `thinice scan <POOL_ID>` is **address-based**.
 - **AMM scope:** Live `metric` and `scan` combine Horizon SDEX + Classic LPs, cross-pair `asset/XLM` 300s volume, and Aqua AMM **24h average** volume spread uniformly across buckets. Sushi Soroban swaps are not yet indexed.

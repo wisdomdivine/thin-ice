@@ -17,6 +17,13 @@
 - **Full-week oracle reproduction (`2026-02-15T00:00Z` to `2026-02-22T01:00Z`, `fixtures/reflector_week_2026_02_15.json`):**
   - Records decoded: **`2,006`** | USTRY/USDC trades: **`1,035`** (`3` filtered by `MIN_VOLUME = 100` stroops) | Active buckets compared: **`553`**
   - **Exact 14-decimal integer matches:** **`553 / 553` (`100.00%`)** | **Misses:** **`0`** | **Mean absolute error:** **`0%`**.
+- **Out-of-sample check (`2026-12-05T00:00Z` to `06:00Z`, 72 `v2 PriceUpdate { mask, prices }` records, SDEX/LP only, no rule changes):**
+  - Reflector upgraded `set_price` from a flat array to `PriceUpdate { mask: Bytes(32), prices: Vec<i128> }`.
+  - **`PYUSD`:** `0/35` exact, `p50` err `0.0519%`, max `0.1068%` (approximate - Aqua AMM & cross-pair volume not in Horizon `/trades`).
+  - **`XLM`:** `0/2` exact (page-capped), `p50` err `0.2648%` (approximate - Aqua AMM & cross-pair volume).
+  - **`USTRY`:** `0/67` exact, `p50` err `0.4722%`, max `0.5844%` (approximate - `USTRY` now has 6 Aqua AMM pools).
+  - **`EURC`:** unverified index in Dec 2026 (`index 6` returned a `110.5%` offset; excluded until index mapping is verified).
+  - **Conclusion:** Exact 14-decimal SDEX reproduction holds when SDEX+Classic LPs are the sole venue (`USTRY` Feb 2026); once Aqua/Soroban AMMs contribute swaps (`Dec 2026`), SDEX-only VWAP is an **approximation** (`0.05%-0.47%` median error).
 - **Empirical persistence metric (replaces independence assumption):**
   From the measured repeat-run-length distribution across all `2,006` records (`1`: 239 runs, `2`: 96, `3`: 54, `4`: 36, `5`: 32, `6`: 20, `7`: 12, `8`: 14, `9`: 6, `10+`: 44; longest run: **`35` consecutive 300s periods** = 2h 55m):
   - **Empirical `P(survives >= 2 periods)` = `56.78%`** *(lower than naive i.i.d. `72.97%` because trades cluster).*
@@ -38,7 +45,7 @@ Verified directly on Horizon Mainnet by reading `CALI2BY...` instance storage (`
 
 This independently proves:
 1. The exact raw value `10673728301028137` was written on-chain at **`2026-02-22T00:15:22Z`** (5m 28s before the first borrow at `00:20:50Z`) and repeated at **`00:20:27Z`** (23s before the first borrow).
-2. The single `$5.35` wash trade at `00:10:21Z` (`53475699n * 10n**14n / 501003n === 10673728301028137n`) matches to all 14 decimal digits. Including the `$0.0000084` trade at `00:10:57Z` gives `$106.720410` (`-0.0158%`).
+2. Filtering trades below Reflector's `MIN_VOLUME = 100` stroops (`asset-volumes-accumulator.js:3,26-27`) drops the `$0.0000084` dust trade at `00:10:57Z` and gives **`553/553` (100%) exact 14-decimal matches** across Feb 15-22 (`USTRY/USDC`, SDEX only), including `53475699n * 10n**14n / 501003n === 10673728301028137n`.
 3. Reflector's `00:25:24Z` update (`$1.0612956`) matches the `[00:20, 00:25)` bucket VWAP (`$1.061296`) to 6 decimal places.
 
 ## 3. Print-to-Move Metric & AMM Approximation
