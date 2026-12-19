@@ -36,6 +36,17 @@ const replayRaw = execFileSync(process.execPath, ["dist/packages/cli/src/index.j
 });
 const replay = JSON.parse(replayRaw);
 
+// 1b. Call the actual built CLI for oracle watch --replay yieldblox --pool historical (JSONL)
+const oracleWatchRaw = execFileSync(
+  process.execPath,
+  ["dist/packages/cli/src/index.js", "oracle", "watch", "--replay", "yieldblox", "--pool", "historical", "--min-severity", "info"],
+  { cwd: ROOT, encoding: "utf8" }
+);
+const oracleWatchEvents = oracleWatchRaw
+  .split("\n")
+  .filter((l) => l.trim())
+  .map((l) => JSON.parse(l))
+  .filter((a) => a.kind === "JUMP" || a.kind === "STALE_PRICE_PERSISTS" || a.kind === "RECORD_CORRECTED");
 // 2. Read pinned fixtures + build fixture hash map
 const weekText = fs.readFileSync(path.join(ROOT, "fixtures/reflector_week_2026_02_15.json"), "utf8");
 const tradesText = fs.readFileSync(path.join(ROOT, "fixtures/ustry_trades_week.json"), "utf8");
@@ -275,6 +286,7 @@ const report = {
     feb21EmptyPct: Number(feb21EmptyPct.toFixed(1)),
   },
   chartPoints,
+  oracleWatchEvents,
   dailyControls,
   dualGrades,
   gradesMeta,
