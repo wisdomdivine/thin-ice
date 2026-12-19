@@ -1,0 +1,43 @@
+{
+  "windowStart": "2026-12-14T00:00:00Z",
+  "windowEnd": "2026-12-19T00:00:00Z",
+  "resolutionSec": 300,
+  "extremeOfferNewNote": "EXTREME_OFFER_NEW has no historical holdout; Horizon does not retain historical orderbook snapshots.",
+  "assets": {
+    "XLM": {
+      "pair": "XLM/USDC",
+      "activeBuckets": 1440,
+      "referencePrice": 0.11809,
+      "washPrintHits": 0,
+      "predictedRecordJumpHits": 0
+    },
+    "USDC": {
+      "pair": "USDC/XLM",
+      "activeBuckets": 1440,
+      "referencePrice": 8.468124,
+      "washPrintHits": 0,
+      "predictedRecordJumpHits": 0
+    },
+    "EURC": {
+      "pair": "EURC/USDC",
+      "activeBuckets": 1433,
+      "referencePrice": 1.070287,
+      "washPrintHits": 0,
+      "predictedRecordJumpHits": 0
+    },
+    "PYUSD": {
+      "pair": "PYUSD/USDC",
+      "activeBuckets": 1131,
+      "referencePrice": 0.999498,
+      "washPrintHits": 0,
+      "predictedRecordJumpHits": 0
+    },
+    "USTRY": {
+      "pair": "USTRY/USDC",
+      "activeBuckets": 1168,
+      "referencePrice": 1.083789,
+      "washPrintHits": 0,
+      "predictedRecordJumpHits": 0
+    }
+  }
+}
