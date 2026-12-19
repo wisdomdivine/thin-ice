@@ -2,14 +2,14 @@
 
 ## 1. Reflector Stellar-DEX Oracle Mechanics (Primary Sources)
 - **Contract:** `CALI2BYU2JE6WVRUFYTS6MSBNEHGJ35P4AVCZYF3B6QOE3QKOB2PLE6M` (14 decimals, 300s resolution, admin `GC2M2UTZ57GSENZBTPMLPB6QSAL2USIPHMXSUCT2I3V24GYWF3EI6RFA`).
-- **Volume sources:** `reflector-network/reflector-stellar-connector` (`src/index.js:55-82`) aggregates SDEX order-book trades (`getDexVolumes`), AMM pools (`getPoolVolumes` — Stellar Classic, Aqua, Sushi), and cross pairs (`normalizeCrossVolumes`).
+- **Volume sources:** `reflector-network/reflector-stellar-connector` (`src/index.js:55-82`) aggregates SDEX order-book trades (`getDexVolumes`), AMM pools (`getPoolVolumes` - Stellar Classic, Aqua, Sushi), and cross pairs (`normalizeCrossVolumes`).
 - **Aggregation formula:** `src/utils.js:24-35` computes period **VWAP** in BigInt:
   ```ts
   volume * 10n ** 14n / quoteVolume
   ```
   When a period has zero volume, `getVWAP` returns `0n` (`reflector-contract/oracle/src/prices.rs:45-71` checks the history bitmask for updated periods; see carry-forward note below for live `CALI2BY...` behavior).
 - **Timestamp mapping (reconciled with live on-chain `set_price` txs):**
-  - `reflector-network/reflector-node` (`src/domain/prices/price-manager.js:184-201`): `getConcensusData` starts at `currentTimestamp = timestamp - timeframe`, increments by `minute`, and loops `while (currentTimestamp < timestamp)` — so a **`set_price(timestamp)` record carries the preceding window `(timestamp - timeframe, timestamp]`** (stamped at bucket **END**, `t1 = t0 + 300`).
+  - `reflector-network/reflector-node` (`src/domain/prices/price-manager.js:184-201`): `getConcensusData` starts at `currentTimestamp = timestamp - timeframe`, increments by `minute`, and loops `while (currentTimestamp < timestamp)` - so a **`set_price(timestamp)` record carries the preceding window `(timestamp - timeframe, timestamp]`** (stamped at bucket **END**, `t1 = t0 + 300`).
   - `reflector-stellar-connector` (`src/dex/index.js:24-25`, `src/index.js:208`): stamps internal per-period debug objects with `ts = from + period * i`, which `reflector-node` (`src/domain/prices/trades-cache.js:70`) strips before gossip sync.
   - **Carry-forward on empty buckets (observed on-chain; mechanism not found in `master` source):** In `reflector-node` (`src/domain/runners/oracle-runner.js:180-182`), heartbeat updates on `ORACLE_BEAM` explicitly carry forward the previous on-chain price (`prices[assetIndex] = prices[assetIndex] || lastPrices[assetIndex]?.price || 0n`), while `ContractTypes.ORACLE` (`oracle-runner.js:158-159`) returns `prices` directly in the current `master` branch. On-chain, across Feb 15–22, 2026 (`2,005` consecutive pairs), **`1,452 / 1,452` (`100.00%`, 0 exceptions)** empty buckets repeated the exact previous `USTRY[13]` value (plus `1` active bucket whose VWAP matched the previous price = `1,453` total repeats). Carry-forward is therefore **observed on-chain; mechanism not found in `master` source**.
   - **Dust filter (`MIN_VOLUME`):** `reflector-stellar-connector` (`src/asset-volumes-accumulator.js:3,26-27`) sets `MIN_VOLUME = adjustPrecision(100n, 7)` (`100 stroops` = `0.0000100`) and drops any trade where either side is `< MIN_VOLUME`. That single line explains **all 3** previously non-exact buckets, including the `2026-02-22T00:10:57Z` dust trade (`0.0000080 USTRY` = `80` stroops, `0.0000084 USDC` = `84` stroops).
@@ -51,7 +51,7 @@ When `Q = 0`, any non-zero print sets the bucket price. `print_to_move` is a **n
 **AMM approximation & live comparison (`2026-12-19`, YieldBloxV2 `maxDrainUsd`):**
 - Horizon `/trade_aggregations` includes **SDEX + Classic AMM LPs**.
 - Cross-pair `asset/XLM` is exact 300s volume converted at the latest `XLM/USDC` close.
-- **Aqua AMM** (`amm-api.aqua.network/pools/`, `volume_usd / 1e7`) is a **24h average spread uniformly across 300s buckets** (approximation — does not capture intraday bursts).
+- **Aqua AMM** (`amm-api.aqua.network/pools/`, `volume_usd / 1e7`) is a **24h average spread uniformly across 300s buckets** (approximation - does not capture intraday bursts).
 - **Sushi Soroban AMM pools are not indexed** (no free archival API).
 
 | Asset | Without AMM/XLM (`p50_10x`) | Ratio (Grade) | With AMM/XLM (`p50_10x`) | Ratio (Grade) |

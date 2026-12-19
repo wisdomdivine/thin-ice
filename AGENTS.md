@@ -1,4 +1,4 @@
-# AGENTS.md — How to Run & Verify Thin Ice
+# AGENTS.md - How to Run & Verify Thin Ice
 
 Thin Ice is a TypeScript / Node.js (>=22.12) CLI and static dashboard with **zero API keys** and **no write transactions**.
 
@@ -33,11 +33,11 @@ npm run thinice -- scan <pool-id> --full --json               # include full poo
 ```
 
 ## Repo Layout
-- `contracts/types.ts` — frozen shared TypeScript types
-- `packages/engine/` — Reflector `getVWAP` replica, `print_to_move`, alert rules, grading
-- `packages/data/` — Horizon trades/aggregations loader, retry/backoff, pinned fixtures
-- `packages/blend/` — Blend V2 pool config, oracle aggregator config, exposure calculation
-- `packages/cli/` — `thinice` CLI (`replay`, `scan`, `metric`)
-- `fixtures/` — pinned Feb 15–22, 2026 trade data and live control snapshots
-- `web/` — static offline dashboard reading `web/report.json`
-- `docs/` — methodology and demo script
+- `contracts/types.ts` - frozen shared TypeScript types
+- `packages/engine/` - Reflector `getVWAP` replica, `print_to_move`, alert rules, grading
+- `packages/data/` - Horizon trades/aggregations loader, retry/backoff, pinned fixtures
+- `packages/blend/` - Blend V2 pool config, oracle aggregator config, exposure calculation
+- `packages/cli/` - `thinice` CLI (`replay`, `scan`, `metric`)
+- `fixtures/` - pinned Feb 15–22, 2026 trade data and live control snapshots
+- `web/` - static offline dashboard reading `web/report.json`
+- `docs/` - methodology and demo script

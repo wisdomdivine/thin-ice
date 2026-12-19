@@ -4,7 +4,7 @@ import { replayYieldBlox } from "../../engine/src/index.js";
 import { scanBlendPool } from "../../blend/src/index.js";
 
 function usage(): void {
-  console.log(`Thin Ice — Oracle-manipulation risk radar for Stellar lending pools (read-only)
+  console.log(`Thin Ice - Oracle-manipulation risk radar for Stellar lending pools (read-only)
 
 Usage:
   thinice replay yieldblox [--json]

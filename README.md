@@ -6,7 +6,7 @@
 
 Thin Ice is a **read-only, zero-API-key oracle-manipulation risk radar** for Stellar lending pools (Blend V2), built for **Stellar Hacks: Full Orbit**.
 
-Price guards like CrossCheck and Parallax refuse a bad price at read time. **Thin Ice tells pool operators, curators, and auditors which assets should not be collateral in the first place — and warns when a manipulation print lands.** It complements guards; it does not replace them.
+Price guards like CrossCheck and Parallax refuse a bad price at read time. **Thin Ice tells pool operators, curators, and auditors which assets should not be collateral in the first place - and warns when a manipulation print lands.** It complements guards; it does not replace them.
 
 ---
 

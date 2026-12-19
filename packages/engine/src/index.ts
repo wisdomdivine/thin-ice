@@ -156,7 +156,7 @@ export function computeExploitability(maxDrainUsd: number, p50Print10x: number):
 }
 
 /**
- * Alert rules (calibrated against 7-day XLM/USDC, EURC/USDC, PYUSD/USDC audit — 5,627 buckets).
+ * Alert rules (calibrated against 7-day XLM/USDC, EURC/USDC, PYUSD/USDC audit - 5,627 buckets).
  * - EXTREME_OFFER: ask price >= minMultiple (default 10x) * referencePrice.
  *   Tuned up from 5x because healthy EURC/USDC had 8/164 resting asks >= 5x.
  * - WASH_PRINT: trade high >= minMultiple (default 3x) * referencePrice AND notional <= maxUsd (default $100).
@@ -271,7 +271,7 @@ export function replayYieldBlox(
       kind: "ON_CHAIN_RECORD",
       visibility: "on_chain",
       txHash: REFLECTOR_UPDATE_TX_0015,
-      detail: "Reflector admin set_price(1771719300000): USTRY[13] = 10673728301028137 ($106.7372830) — ledger 61340315",
+      detail: "Reflector admin set_price(1771719300000): USTRY[13] = 10673728301028137 ($106.7372830) - ledger 61340315",
       secondsBeforeFirstBorrow: deltaSec("2026-02-22T00:15:22Z"),
     },
     {
@@ -279,7 +279,7 @@ export function replayYieldBlox(
       kind: "ON_CHAIN_RECORD",
       visibility: "on_chain",
       txHash: REFLECTOR_UPDATE_TX_0020,
-      detail: "Reflector admin set_price(1771719600000): USTRY[13] = 10673728301028137 ($106.7372830) — ledger 61340367",
+      detail: "Reflector admin set_price(1771719600000): USTRY[13] = 10673728301028137 ($106.7372830) - ledger 61340367",
       secondsBeforeFirstBorrow: deltaSec("2026-02-22T00:20:27Z"),
     },
     {
@@ -309,7 +309,7 @@ export function replayYieldBlox(
       kind: "ON_CHAIN_RECORD",
       visibility: "on_chain",
       txHash: REFLECTOR_UPDATE_TX_0025,
-      detail: "Correction record set_price(1771719900000): USTRY[13] = 106129555648952 ($1.0612956) — ledger 61340418",
+      detail: "Correction record set_price(1771719900000): USTRY[13] = 106129555648952 ($1.0612956) - ledger 61340418",
     },
   ];
 

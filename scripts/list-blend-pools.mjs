@@ -2,7 +2,7 @@
 /**
  * Local, read-only Blend V2 / V2.1 pool discovery (inspired by DefiLlama's adapter).
  * Writes discovered pool IDs, status, and oracle addresses to untracked `.local-pools.json`.
- * Prints ONLY aggregate counts to stdout — never logs live pool addresses.
+ * Prints ONLY aggregate counts to stdout - never logs live pool addresses.
  */
 import fs from "node:fs";
 import path from "node:path";

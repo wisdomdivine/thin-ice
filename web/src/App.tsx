@@ -111,8 +111,8 @@ export function App() {
     (e) => visFilter === "all" || e.visibility === visFilter
   );
 
-  const predUsd = report ? (Number(report.replay.predictedPrice) / 1e14).toFixed(6) : "—";
-  const chainUsd = report ? (Number(report.replay.onchainPrice) / 1e14).toFixed(6) : "—";
+  const predUsd = report ? (Number(report.replay.predictedPrice) / 1e14).toFixed(6) : "-";
+  const chainUsd = report ? (Number(report.replay.onchainPrice) / 1e14).toFixed(6) : "-";
 
   return (
     <div id="top" className="flex min-h-screen flex-col bg-white text-[#1E2433]">
@@ -327,7 +327,7 @@ export function App() {
         {overlay?.kind === "grade" && (
           <div className="space-y-6 text-[15px] leading-relaxed text-[#374151]">
             <div>
-              <div className="text-[13px] font-medium text-[#6B7280]">Grade (heuristic — depends on exposure basis)</div>
+              <div className="text-[13px] font-medium text-[#6B7280]">Grade (heuristic - depends on exposure basis)</div>
               <div className="mt-1 text-[24px] font-semibold text-[#4F46E5]">{overlay.data.grade}</div>
             </div>
             <div>
