@@ -284,19 +284,6 @@ export function App() {
               <p className="text-[12px] text-[#6B7280]">
                 *EURC and PYUSD: direct USDC pair only; excludes cross-pair and AMM volume that Reflector counts; upper bound on fragility.
               </p>
-
-              <div className="flex flex-col gap-3">
-                {report.replay.daily.map((d, i) => (
-                  <RowCard
-                    key={d.date}
-                    index={i}
-                    title={d.date}
-                    subtitle={`USTRY daily volume $${d.usdVolume.toFixed(2)} · ${d.pctBucketsUnder1k.toFixed(1)}% of active 300s buckets movable 10x under $1,000`}
-                    meta={`$${d.p50Print10x.toFixed(4)} p50 10x`}
-                    onClick={() => setOverlay({ kind: "daily", data: d })}
-                  />
-                ))}
-              </div>
             </motion.section>
           )}
 
