@@ -2,7 +2,7 @@
 
 [![CI](https://github.com/wisdomdivine/thin-ice/actions/workflows/ci.yml/badge.svg)](https://github.com/wisdomdivine/thin-ice/actions/workflows/ci.yml)
 
-**A $5.35 trade set the price of a $10.8M pool. Thin Ice is a read-only oracle-manipulation risk radar for Stellar Blend V2 pools that reproduces it to the 14th digit and shows the weakness was visible for a week.**
+**A $5.35 trade set the oracle price that let about $10.8M be borrowed out of a lending pool. Thin Ice reproduces that price to the 14th digit from public trades and shows the weakness was visible for a week.**
 
 ---
 
@@ -39,6 +39,28 @@ Thin Ice is a **read-only, zero-API-key oracle-manipulation risk radar** for Ste
 - **Workflow 2 (Risk team monitoring):** Run `thinice watch <CODE:ISSUER> --webhook <URL>` to emit `EXTREME_OFFER_NEW`, `WASH_PRINT`, and `PREDICTED_RECORD_JUMP` JSONL alerts.
 - **Workflow 3 (Auditor reporting):** Run `thinice replay yieldblox --json` or `thinice scan <POOL_ID> --json` and attach the deterministic JSON output.
 
+### Try It (Live Read-Only Scan on the Historical On-Ice Pool)
+
+```bash
+npm run thinice -- scan CCCCIQSDILITHMM7PBSLVDT5MISSY7R26MNZXCX4H7J5JQ5FPIYOGYFS
+```
+
+Actual output (run `2026-12-19`, read-only mainnet, zero API keys):
+
+```text
+=== THIN ICE: BLEND V2 POOL SCAN (READ-ONLY) ===
+Pool:   CCCCIQ...GYFS (use --full to show address locally)
+Status: on_ice | Worst grade: D
+
+  XLM     cF=0.75 lF=0.75 maxDrain=$    20714 exploitability=       0.4 grade=A
+  USDC    cF=0.95 lF=0.95 maxDrain=$    64833 exploitability=       1.5 grade=B
+  EURC    cF=0.00 lF=0.90 maxDrain=$    81898 exploitability=       0.0 grade=A (Collateral factor is 0 (cannot be borrowed against))
+  USTRY   cF=0.00 lF=0.90 maxDrain=$    82138 exploitability=       0.0 grade=A (Collateral factor is 0 (cannot be borrowed against))
+  PYUSD   cF=0.90 lF=0.90 maxDrain=$    81911 exploitability=     363.7 grade=D
+
+Note: Grades are a heuristic (A-F). Live scan output stays local; do not publish ranked exploitable pools.
+```
+
 ---
 
 ## Screenshots
@@ -53,10 +75,10 @@ Thin Ice is a **read-only, zero-API-key oracle-manipulation risk radar** for Ste
 
 | Criterion | Evidence in this repo |
 |---|---|
-| **Working Product (30)** | `npm ci && npm run demo` runs offline in `~1s`; `.github/workflows/ci.yml` runs typecheck (root + `web/`), tests, demo, and clean-checkout verification; `thinice scan` and `thinice watch` run read-only against mainnet (Protocol 30, `@stellar/stellar-sdk@17.4.0`). |
-| **Innovation (25)** | Unlike **read-time price guards** (CrossCheck, Parallax) that reject bad ticks at borrow time, and unlike general **dev tools** (Raven, Skills), Thin Ice scores *pre-attack* listing fragility via `print_to_move` and reproduces Reflector `CALI2BY...` (`fixtures/reflector_week_2026_02_15.json`): **`553/553` (`100%`) exact 14-decimal integer matches** using `MIN_VOLUME = 100` stroops, and **`1,452/1,452`** empty-bucket repeats. |
+| **Working Product (30)** | `npm ci && npm run demo` runs offline in **`~4s`** (measured `3.45s` in a fresh clone); `.github/workflows/ci.yml` runs typecheck (root + `web/`), tests, demo, and clean-checkout verification; `thinice scan` and `thinice watch` run read-only against mainnet (Protocol 30, `@stellar/stellar-sdk@17.4.0`). |
+| **Innovation (25)** | Distinct from **read-time price guards** (which reject bad ticks at borrow time), **static contract scanners** (which check Soroban code), and **post-incident forensics** (which explain past attacks), Thin Ice scores *pre-attack* listing fragility via `print_to_move` and reproduces Reflector `CALI2BY...` (`fixtures/reflector_week_2026_02_15.json`): **`553/553` (`100%`) exact 14-decimal integer matches** using `MIN_VOLUME = 100` stroops, and **`1,452/1,452`** empty-bucket repeats. |
 | **Market Fit (25)** | Built around three workflows: curators screening collateral (`metric`), risk teams alerting live (`watch`), and auditors attaching deterministic JSON (`replay`/`scan`), with `NOT_ASSESSED` guards for non-DEX-only feeds. **Validation status:** ready for outreach (links to be added after external tester runs per [docs/VALIDATION.md](docs/VALIDATION.md)). |
-| **Code Quality (20)** | Strict TypeScript, frozen `contracts/types.ts`, zero API keys, zero live pool IDs in tracked files, `20/20` tests across `7` suites (`engine.test.ts`, `blend.test.ts`, `cli.test.ts`, `watch.test.ts`), SHA-256 fixture manifest, [SECURITY.md](SECURITY.md), [CONTRIBUTING.md](CONTRIBUTING.md). |
+| **Code Quality (20)** | Strict TypeScript, frozen `contracts/types.ts`, zero API keys, **no active pool IDs in tracked files**, `20/20` tests across `7` suites (`engine.test.ts`, `blend.test.ts`, `cli.test.ts`, `watch.test.ts`), SHA-256 fixture manifest, [SECURITY.md](SECURITY.md), [CONTRIBUTING.md](CONTRIBUTING.md). |
 
 ---
 
@@ -93,7 +115,7 @@ All three tabs (`Timeline`, `Daily Print-to-Move`, `Grades`) read `web/public/re
   Full table (`p50`/`p95`/`max`), unconfirmed Reflector-reserves hypothesis, and questions are in [docs/method.md](docs/method.md) and [docs/QUESTIONS_FOR_REFLECTOR.md](docs/QUESTIONS_FOR_REFLECTOR.md). Live grades are volume-based estimates, not oracle replicas.
 - **Carry-forward mechanism:** Empty-bucket price repetition is **observed on-chain** (`1,452/1,452` empty buckets repeated, `0` exceptions); the exact mechanism was **not found in `reflector-node` `master` source** for `ContractTypes.ORACLE`.
 - **Replayed, not claimed prevented:** This repo shows the Feb 2026 YieldBlox exploit **replayed** from public data; it does not claim what an undeployed tool "would have prevented."
-- **AMM scope:** Live `metric` and `scan` combine Horizon SDEX + Classic LPs, cross-pair `asset/XLM` 300s volume, and Aqua AMM **24h average** volume spread uniformly across buckets. Sushi Soroban swaps are not yet indexed.
+- **AMM scope & Feb controls:** Live `metric` and `scan` combine Horizon SDEX + Classic LPs, cross-pair `asset/XLM` 300s volume, and Aqua AMM **24h average** volume spread uniformly across buckets. Sushi Soroban swaps are not yet indexed. On the Feb 15-21 Daily tab, **XLM is the healthy control** (the clearest contrast in February is `USTRY` vs `XLM`); `EURC` and `PYUSD` rows are *direct USDC pair only; excludes cross-pair and AMM volume that Reflector counts; upper bound on fragility*.
 - **Heuristic labels:** Letter grades (`A-F`) depend on the exposure basis shown on each row; non-DEX-only oracles return `NOT_ASSESSED`. `k=10` is a fixed stress multiple; the multiple an attacker really needs depends on collateral factor and capital, and grades are relative to the exposure basis and are not safety ratings.
 - **Disclosure:** Per [SECURITY.md](SECURITY.md), this repo never publishes a ranked list of exploitable live pools.
 
