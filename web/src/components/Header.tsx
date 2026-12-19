@@ -1,4 +1,5 @@
 import { motion } from "framer-motion";
+import { IconBrandGithub } from "@tabler/icons-react";
 
 export function Header() {
   return (
@@ -19,9 +20,10 @@ export function Header() {
           href="https://github.com/wisdomdivine/thin-ice"
           target="_blank"
           rel="noreferrer"
-          className="text-[14px] font-medium text-[#6B7280] transition-colors hover:text-[#4F46E5]"
+          className="flex items-center gap-1.5 text-[14px] font-medium text-[#6B7280] transition-colors hover:text-[#4F46E5]"
         >
-          Repository
+          <IconBrandGithub size={17} stroke={1.75} />
+          <span>Repository</span>
         </a>
       </div>
     </motion.header>
