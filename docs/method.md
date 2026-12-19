@@ -8,7 +8,14 @@
   volume * 10n ** 14n / quoteVolume
   ```
   When a period has zero volume, `getVWAP` returns `0n` and no record is written (`reflector-contract/oracle/src/prices.rs:45-71`).
-- **Timestamp mapping:** The connector buckets trades into `[t0, t0 + 300)` and stamps the aggregated period with `t0 = from + period * i` (`src/index.js:208`, `src/dex/index.js:24-25`). The contract normalizes timestamps by flooring to resolution (`oracle/src/timestamps.rs:8-14`). In the Feb 22 YieldBlox incident, the matching `[00:10:00Z, 00:15:00Z)` bucket preceded the `00:20:00Z` (`1771719600`) read reported in third-party decoded events.
+- **Timestamp mapping (primary sources):**
+  - `reflector-network/reflector-stellar-connector` (`src/dex/index.js:24-25`): aggregates each period over the half-open window `[periodFrom, periodTo)` where `periodFrom = from + period * i` and `periodTo = periodFrom + period`.
+  - `reflector-stellar-connector` (`src/index.js:208`): stamps each aggregated period with `ts = from + period * i` (start of period `t0`).
+  - `reflector-stellar-connector` (`src/cache.js:87`): *"the state at the period's last ledger belongs to the period that the boundary closes, beside its DEX trades"*.
+  - `reflector-network/reflector-node` (`src/domain/prices/trades-manager.js:178-186`): passes `from` (start of window in seconds), `period`, and `count` to `getPriceData`.
+  - `reflector-node` (`src/domain/prices/trades-cache.js:70`): strips the connector's `ts` before gossip sync (*"we need ts only for debugging purposes"*).
+  - `reflector-network/reflector-contract` (`oracle/src/timestamps.rs:8-14`): floors any record timestamp to `(value / timeframe) * timeframe` (ms).
+  - **YieldBlox mapping (`1771719600` vs `[00:10:00Z, 00:15:00Z)`):** The `$5.35` partial fill at `2026-02-22T00:10:21Z` belongs to bucket `t0 = 1771719000` (`00:10:00Z`), `t1 = 1771719300` (`00:15:00Z`). During the borrows (`00:20:50Z`–`00:24:27Z`), the Blend aggregator (`blend-capital/oracle-aggregator`, `src/price_data.rs:14-21`) called `oracle_client.last_timestamp()` (`1771719600`, `00:20:00Z`) and walked backward in 300s steps to the first `Some(price)`. Because Reflector's **live node deployment config** (`period` / `count` / lookback offset) is not in the public repo, Thin Ice models the exact connector-verified bucket `[t0, t0+300)` stamped at `t0` and explicitly notes the 2-period lag between `1771719000` and `1771719600`.
 - **Aggregator walk-back:** `blend-capital/oracle-aggregator` (`src/price_data.rs:9-59`) starts at `last_timestamp()`, walks backward in 300s steps to the first `Some(price)` within `max_age`, optionally checks `max_dev`, and scales decimals (14 → 7). It performs **no TWAP** and **no liquidity check**.
 
 ## 2. Print-to-Move Metric

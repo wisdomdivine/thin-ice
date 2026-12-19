@@ -4,6 +4,8 @@ import fs from "node:fs";
 import path from "node:path";
 import {
   getVWAP,
+  floorToBucket,
+  bucketizeTrades,
   printToMove,
   gradeExploitability,
   computeExploitability,
@@ -36,6 +38,25 @@ describe("Reflector VWAP golden vectors", () => {
     assert.equal(replay.daily.length, 7);
     assert.ok(replay.daily.every((d) => d.pctBucketsUnder1k === 100));
     assert.ok(replay.timeline.length >= 6);
+  });
+  it("floors timestamps to 300s period start and maps the 00:10:21Z wash trade into [1771719000, 1771719300)", () => {
+    const washSec = Math.floor(Date.parse("2026-02-22T00:10:21Z") / 1000);
+    assert.equal(floorToBucket(washSec, 300), 1771719000);
+    const edgeStart = Math.floor(Date.parse("2026-02-22T00:10:00Z") / 1000);
+    assert.equal(floorToBucket(edgeStart, 300), 1771719000);
+    const nextBucket = Math.floor(Date.parse("2026-02-22T00:15:00Z") / 1000);
+    assert.equal(floorToBucket(nextBucket, 300), 1771719300);
+    const buckets = bucketizeTrades([
+      {
+        ledger_close_time: "2026-02-22T00:10:21Z",
+        base_amount: "0.0501003",
+        counter_amount: "5.3475699",
+        trade_type: "orderbook",
+      },
+    ]);
+    assert.equal(buckets.length, 1);
+    assert.equal(buckets[0].t0, 1771719000);
+    assert.equal(buckets[0].t1, 1771719300);
   });
 });
 
