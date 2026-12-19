@@ -165,7 +165,10 @@ export function App() {
               exit={{ opacity: 0, y: -4 }}
               transition={{ duration: 0.18 }}
             >
-              <PriceChart points={report.chartPoints} />
+              <PriceChart
+                points={report.chartPoints}
+                visibility={visFilter as "all" | "public_trades" | "on_chain"}
+              />
 
               <div className="mb-5 flex flex-wrap items-center gap-6 text-[13px] text-[#6B7280]">
                 <span className="flex items-center gap-2">

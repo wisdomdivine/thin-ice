@@ -13,8 +13,16 @@ export type ChartPoint = {
  * Dependency-free SVG log-scale chart of USTRY Reflector records & predicted VWAP (00:00Z-00:35Z)
  * with continuous carry-forward predicted line, pathLength draw animation, and flat tooltips.
  */
-export function PriceChart({ points }: { points: ChartPoint[] }) {
+export function PriceChart({
+  points,
+  visibility = "all",
+}: {
+  points: ChartPoint[];
+  visibility?: "all" | "public_trades" | "on_chain";
+}) {
   const [hovered, setHovered] = useState<number | null>(null);
+  const showOnchain = visibility === "all" || visibility === "on_chain";
+  const showPredicted = visibility === "all" || visibility === "public_trades";
 
   if (points.length === 0) return null;
   const W = 760;
@@ -65,14 +73,18 @@ export function PriceChart({ points }: { points: ChartPoint[] }) {
           USTRY/USDC price · 00:00-00:35 UTC (log scale)
         </div>
         <div className="flex items-center gap-5 text-[12.5px] text-[#6B7280]">
-          <span className="flex items-center gap-1.5">
-            <span className="h-[2px] w-3.5 bg-[#0D9488]" />
-            On-chain set_price
-          </span>
-          <span className="flex items-center gap-1.5">
-            <span className="h-[2px] w-3.5 border-t-2 border-dashed border-[#4F46E5]" />
-            Predicted VWAP
-          </span>
+          {showOnchain && (
+            <span className="flex items-center gap-1.5">
+              <span className="h-[2px] w-3.5 bg-[#0D9488]" />
+              On-chain set_price
+            </span>
+          )}
+          {showPredicted && (
+            <span className="flex items-center gap-1.5">
+              <span className="h-[2px] w-3.5 border-t-2 border-dashed border-[#4F46E5]" />
+              Predicted VWAP
+            </span>
+          )}
         </div>
       </div>
 
@@ -112,17 +124,19 @@ export function PriceChart({ points }: { points: ChartPoint[] }) {
             />
           )}
 
-          <motion.path
-            d={onchainPath}
-            fill="none"
-            stroke="#0D9488"
-            strokeWidth="2"
-            initial={{ pathLength: 0 }}
-            animate={{ pathLength: 1 }}
-            transition={{ duration: 0.55, ease: "easeOut" }}
-          />
+          {showOnchain && (
+            <motion.path
+              d={onchainPath}
+              fill="none"
+              stroke="#0D9488"
+              strokeWidth="2"
+              initial={{ pathLength: 0 }}
+              animate={{ pathLength: 1 }}
+              transition={{ duration: 0.45, ease: "easeOut" }}
+            />
+          )}
 
-          {predictedPath && (
+          {showPredicted && predictedPath && (
             <motion.path
               d={predictedPath}
               fill="none"
@@ -131,7 +145,7 @@ export function PriceChart({ points }: { points: ChartPoint[] }) {
               strokeDasharray="4 4"
               initial={{ pathLength: 0, opacity: 0.4 }}
               animate={{ pathLength: 1, opacity: 0.9 }}
-              transition={{ duration: 0.6, delay: 0.1, ease: "easeOut" }}
+              transition={{ duration: 0.5, ease: "easeOut" }}
             />
           )}
 
@@ -141,14 +155,16 @@ export function PriceChart({ points }: { points: ChartPoint[] }) {
             const pred = predictedSeries[i];
             return (
               <g key={p.tsSec}>
-                <circle
-                  cx={xOf(i)}
-                  cy={yOf(p.onchainUsd)}
-                  r={isActive ? "6" : "4"}
-                  fill="#0D9488"
-                  className="transition-all duration-150"
-                />
-                {pred && (
+                {showOnchain && (
+                  <circle
+                    cx={xOf(i)}
+                    cy={yOf(p.onchainUsd)}
+                    r={isActive ? "6" : "4"}
+                    fill="#0D9488"
+                    className="transition-all duration-150"
+                  />
+                )}
+                {showPredicted && pred && (
                   <circle
                     cx={xOf(i)}
                     cy={yOf(pred.value)}
@@ -208,25 +224,29 @@ export function PriceChart({ points }: { points: ChartPoint[] }) {
               className="pointer-events-none absolute z-10 min-w-[220px] rounded-xl border border-[#ECEEF2] bg-white px-3.5 py-2.5 text-[12.5px] text-[#374151]"
             >
               <div className="mb-1.5 font-semibold text-[#1E2433]">{active.label} UTC</div>
-              <div className="flex items-center justify-between gap-4">
-                <span className="flex items-center gap-1.5 text-[#6B7280]">
-                  <span className="h-1.5 w-1.5 rounded-full bg-[#0D9488]" />
-                  On-chain
-                </span>
-                <span className="font-medium text-[#1E2433]">${active.onchainUsd.toFixed(6)}</span>
-              </div>
-              <div className="mt-1 flex items-center justify-between gap-4">
-                <span className="flex items-center gap-1.5 text-[#6B7280]">
-                  <span className="h-1.5 w-1.5 rounded-full bg-[#4F46E5]" />
-                  Predicted
-                </span>
-                <span className="font-medium text-[#1E2433]">
-                  {activePred
-                    ? `$${activePred.value.toFixed(6)}${activePred.isCarry ? " (carried)" : ""}`
-                    : "n/a"}
-                </span>
-              </div>
-              {activePred && (
+              {showOnchain && (
+                <div className="flex items-center justify-between gap-4">
+                  <span className="flex items-center gap-1.5 text-[#6B7280]">
+                    <span className="h-1.5 w-1.5 rounded-full bg-[#0D9488]" />
+                    On-chain
+                  </span>
+                  <span className="font-medium text-[#1E2433]">${active.onchainUsd.toFixed(6)}</span>
+                </div>
+              )}
+              {showPredicted && (
+                <div className={`${showOnchain ? "mt-1 " : ""}flex items-center justify-between gap-4`}>
+                  <span className="flex items-center gap-1.5 text-[#6B7280]">
+                    <span className="h-1.5 w-1.5 rounded-full bg-[#4F46E5]" />
+                    Predicted
+                  </span>
+                  <span className="font-medium text-[#1E2433]">
+                    {activePred
+                      ? `$${activePred.value.toFixed(6)}${activePred.isCarry ? " (carried)" : ""}`
+                      : "n/a"}
+                  </span>
+                </div>
+              )}
+              {showOnchain && showPredicted && activePred && (
                 <div className="mt-1.5 border-t border-[#ECEEF2] pt-1.5 flex items-center justify-between gap-4 text-[11.5px] text-[#6B7280]">
                   <span>Diff</span>
                   <span className="font-medium text-[#4F46E5]">
