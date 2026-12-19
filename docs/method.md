@@ -69,6 +69,18 @@ Bands on `exploitability = max_drain_usd / max(p50_print_10x, 1)`:
 
 *(Grades are a heuristic. The reproduced VWAP price and `print_to_move` USD figures are facts from public data.)*
 
-## 6. Known Limits
+## 6. Pool Discovery (Blend Mainnet Deployments + Factory Check)
+Verified on `2026-12-19` via `blend-utils/mainnet.contracts.json` and `is_pool()` calls on Blend factory contracts (`v2`: `CDSYOAVXFY7SM5S64IZPPPYB4GVGGLMQVFREPSQQEZVIWXX5R23G4QSU`, `v2.1`: `CACUXRNBUFV7BFPKUDLVJFQI6H7EHHNSJPOFJSCWJCYUUYMORM6C63AL`):
+
+| Pool | Contract ID | `factoryV2.is_pool` | `factoryV21.is_pool` | Live Status |
+|---|---|---:|---:|---|
+| `FixedV2` | `CAJJZSGMMM3PD7N33TAPHGBUGTB43OC73HVIK2L2G6BNGGGYOSSYBXBD` | `true` | `false` | `on_ice` (`3`) |
+| `YieldBloxV2` | `CCCCIQSDILITHMM7PBSLVDT5MISSY7R26MNZXCX4H7J5JQ5FPIYOGYFS` | `true` | `false` | `on_ice` (`3`) |
+| `Fixed (V1)` | `CDVQVKOY2YSXS2IC7KN6MNASSHPAO7UN2UR2ON4OI2SKMFJNVAMDX6DP` | `false` | `false` | `unreachable` |
+| `YieldBlox (V1)` | `CBP7NO6F7FRDHSOFQBT2L2UWYIZ2PU76JKVRYAQTG3KZSQLYAOKIF2WB` | `false` | `false` | `unreachable` |
+
+*(Blend's factory exposes `is_pool(address)` and deploy events rather than `get_all_pools()`; public Soroban RPC prunes events after ~7 days.)*
+
+## 7. Known Limits
 - Live `metric` and `scan` aggregate **SDEX + Classic AMM LPs** (via Horizon `/trade_aggregations?resolution=300000`), **cross-pair `asset/XLM`** 300s volume, and **Aqua AMM** 24h average per-bucket volume (`amm-api.aqua.network/pools/`, `volume_usd / 1e7 / slots`). **Sushi Soroban swap events** are not yet indexed (no free archival API).
 - Horizon retains history back to ledger `59763601` (`2025-11-09`); Feb 2026 trades are pinned in `fixtures/` so the offline replay remains permanently reproducible.

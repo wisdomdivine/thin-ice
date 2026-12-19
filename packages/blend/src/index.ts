@@ -14,12 +14,65 @@ import { computeExploitability, gradeExploitability } from "../../engine/src/ind
 import { fetchLiveAssetStats, KNOWN_ASSETS } from "../../data/src/index.js";
 
 export const RPC_MAINNET = "https://mainnet.sorobanrpc.com";
+export const BLEND_FACTORY_V2 = "CDSYOAVXFY7SM5S64IZPPPYB4GVGGLMQVFREPSQQEZVIWXX5R23G4QSU";
+export const BLEND_FACTORY_V21 = "CACUXRNBUFV7BFPKUDLVJFQI6H7EHHNSJPOFJSCWJCYUUYMORM6C63AL";
+export const KNOWN_BLEND_MAINNET_POOLS: { name: string; id: string; version: "v1" | "v2" }[] = [
+  { name: "FixedV2", id: "CAJJZSGMMM3PD7N33TAPHGBUGTB43OC73HVIK2L2G6BNGGGYOSSYBXBD", version: "v2" },
+  { name: "YieldBloxV2", id: "CCCCIQSDILITHMM7PBSLVDT5MISSY7R26MNZXCX4H7J5JQ5FPIYOGYFS", version: "v2" },
+  { name: "Fixed (V1)", id: "CDVQVKOY2YSXS2IC7KN6MNASSHPAO7UN2UR2ON4OI2SKMFJNVAMDX6DP", version: "v1" },
+  { name: "YieldBlox (V1)", id: "CBP7NO6F7FRDHSOFQBT2L2UWYIZ2PU76JKVRYAQTG3KZSQLYAOKIF2WB", version: "v1" },
+];
 const DUMMY_SOURCE = "GAAZI4TCR3TY5OJHCTJC2A4QSY6CJWJH5IAJTGKIN2ER7LBNVKOCCWN7";
 
-function mapPoolStatus(code: number): PoolRisk["status"] {
+export function mapPoolStatus(code: number): PoolRisk["status"] {
   if (code === 0 || code === 1) return "active";
   if (code === 2 || code === 3) return "on_ice";
   return "frozen";
+}
+
+export function parseAggregatorAssetConfigs(assetConfigs: unknown): [string, any][] {
+  if (assetConfigs instanceof Map) {
+    return [...assetConfigs.entries()].map(([k, v]) => [String(k), v]);
+  }
+  if (assetConfigs && typeof assetConfigs === "object") {
+    return Object.entries(assetConfigs as Record<string, any>);
+  }
+  return [];
+}
+
+export type DiscoveredPool = {
+  name: string;
+  id: string;
+  version: "v1" | "v2";
+  verifiedInFactoryV2: boolean;
+  verifiedInFactoryV21: boolean;
+  status: PoolRisk["status"] | "unreachable";
+};
+
+/**
+ * Verify known Blend mainnet pools against the v2 and v2.1 factory contracts (`is_pool`).
+ * Note: Blend's factory contract exposes `is_pool(address)` and deploy events (pruned after ~7d
+ * on public RPC), not an enumerable `get_all_pools()` getter.
+ */
+export async function discoverBlendPools(rpcUrl: string = RPC_MAINNET): Promise<DiscoveredPool[]> {
+  const server = new rpc.Server(rpcUrl);
+  const out: DiscoveredPool[] = [];
+  for (const p of KNOWN_BLEND_MAINNET_POOLS) {
+    const [inV2, inV21, cfg] = await Promise.all([
+      tryRead(server, BLEND_FACTORY_V2, "is_pool", [new Address(p.id).toScVal()]),
+      tryRead(server, BLEND_FACTORY_V21, "is_pool", [new Address(p.id).toScVal()]),
+      tryRead(server, p.id, "get_config"),
+    ]);
+    out.push({
+      name: p.name,
+      id: p.id,
+      version: p.version,
+      verifiedInFactoryV2: inV2 === true,
+      verifiedInFactoryV21: inV21 === true,
+      status: cfg && cfg.status != null ? mapPoolStatus(Number(cfg.status)) : "unreachable",
+    });
+  }
+  return out;
 }
 
 function stellarAssetKey(addr: string): xdr.ScVal {
@@ -65,11 +118,7 @@ export async function scanBlendPool(poolId: string, rpcUrl: string = RPC_MAINNET
   const underlyingOracles = (await tryRead(server, oracleAddr, "oracles")) as { address: string; index: number }[] | null;
   const assetConfigs = await tryRead(server, oracleAddr, "asset_configs");
 
-  const cfgEntries: [string, any][] = assetConfigs instanceof Map
-    ? [...assetConfigs.entries()].map(([k, v]) => [String(k), v])
-    : assetConfigs && typeof assetConfigs === "object"
-      ? Object.entries(assetConfigs)
-      : [];
+  const cfgEntries = parseAggregatorAssetConfigs(assetConfigs);
 
   type RawReserve = {
     symbol: string;
