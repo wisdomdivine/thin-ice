@@ -46,7 +46,7 @@ npm run thinice -- scan <POOL_ID> --full    # show full pool address locally (do
 - **Pool:** `CCCCIQSDILITHMM7PBSLVDT5MISSY7R26MNZXCX4H7J5JQ5FPIYOGYFS` (Blend V2)
 - **Oracle:** `CALI2BYU2JE6WVRUFYTS6MSBNEHGJ35P4AVCZYF3B6QOE3QKOB2PLE6M` (Reflector Stellar DEX, 14 decimals, 300s) via aggregator `CD74A3C54EKUVEGUC6WNTUPOTHB624WFKXN3IYTFJGX3EHXDXHCYMXXR` (7 decimals)
 - **Offer tx:** `09e1a9d1197c9bf0af4e87da328c4f2d5eb49b487630aa61991fb5c1c4637cdb` (ledger `61339940`, `2026-02-21T23:38:51Z`)
-- **Reflector `set_price` update txs (directly verified on Horizon):** `56466ad66cd5c49a251b9f1c7c0cf6b1b2f62d121b58ff856e2b43673b22be51` (`00:15:22Z`, ledger `61340315`, `USTRY[13] = 10673728301028137`), `a37492555ca2d6c9803718665dba28b2f72a4236277c8dfcb36bf508880d96b3` (`00:20:27Z`, ledger `61340367`, `USTRY[13] = 10673728301028137`)
+- **Reflector `set_price` update txs (directly verified on Horizon):** `56466ad66cd5c49a251b9f1c7c0cf6b1b2f62d121b58ff856e2b43673b22be51` (`00:15:22Z`, ledger `61340315`, `ts=1771719300000`, `USTRY[13] = 10673728301028137` — carries bucket `[00:10, 00:15)`), `a37492555ca2d6c9803718665dba28b2f72a4236277c8dfcb36bf508880d96b3` (`00:20:27Z`, ledger `61340367`, `ts=1771719600000`, repeats `10673728301028137` across empty `[00:15, 00:20)`).
 - **Borrow txs:** `01c2ba7553c2e22d64adca8849a30f296c76fcd91f49a2eca383113d7d307b8b` (`14,000 USDC`), `ae721cacee382bdecac8d2c47286ecd42cb4711f658bb2aec7cba60dc64a31ff` (`1,000,196.7041 USDC`), `3e81a3f7b6e17cc22d0a1f33e9dcf90e5664b125b9e61f108b8d2f082f2d4657` (`61,249,278.3065 XLM`).
 
 See [docs/method.md](docs/method.md) for exact provenance labels (verified on-chain vs reproduced vs third-party vs heuristic).

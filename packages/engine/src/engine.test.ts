@@ -5,6 +5,8 @@ import path from "node:path";
 import {
   getVWAP,
   floorToBucket,
+  bucketToRecordTimestamp,
+  persistenceProbability,
   bucketizeTrades,
   printToMove,
   gradeExploitability,
@@ -62,6 +64,15 @@ describe("Reflector VWAP golden vectors", () => {
     assert.equal(buckets.length, 1);
     assert.equal(buckets[0].t0, 1771719000);
     assert.equal(buckets[0].t1, 1771719300);
+    assert.equal(bucketToRecordTimestamp(buckets[0].t0, 300), 1771719300);
+  });
+
+  it("computes persistence probability P(survives >= N periods) = emptyRate^(N - 1)", () => {
+    assert.equal(persistenceProbability(0.785, 1), 1);
+    assert.ok(Math.abs(persistenceProbability(0.785, 2) - 0.785) < 1e-9);
+    assert.ok(Math.abs(persistenceProbability(0.785, 3) - 0.785 ** 2) < 1e-9);
+    assert.equal(persistenceProbability(0, 2), 0);
+    assert.equal(persistenceProbability(1, 5), 1);
   });
 });
 

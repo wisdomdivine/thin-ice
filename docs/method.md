@@ -7,7 +7,7 @@
   ```ts
   volume * 10n ** 14n / quoteVolume
   ```
-  When a period has zero volume, `getVWAP` returns `0n` and no record is written (`reflector-contract/oracle/src/prices.rs:45-71`).
+  When a period has zero volume, `getVWAP` returns `0n` (`reflector-contract/oracle/src/prices.rs:45-71` checks the history bitmask for updated periods; see carry-forward note below for live `CALI2BY...` behavior).
 - **Timestamp mapping (primary sources):**
   - `reflector-stellar-connector` (`src/dex/index.js:24-25`): aggregates each period over `[periodFrom, periodTo)` where `periodFrom = from + period * i`, `periodTo = periodFrom + period`.
   - `reflector-stellar-connector` (`src/index.js:208`): stamps each aggregated period with `ts = from + period * i` (period start `t0`).

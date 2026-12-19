@@ -67,6 +67,28 @@ export function floorToBucket(unixSec: number, resolutionSec: number = REFLECTOR
 }
 
 /**
+ * Map a trade bucket [t0, t0 + resolutionSec) to the Reflector `set_price` record timestamp.
+ * Per reflector-node src/domain/prices/price-manager.js:184-201, getConcensusData sums minutes
+ * in (timestamp - timeframe, timestamp], so a record stamped at `timestamp` carries the preceding
+ * bucket ending at `timestamp` (e.g. [00:10:00Z, 00:15:00Z) -> 00:15:00Z / 1771719300).
+ */
+export function bucketToRecordTimestamp(t0: number, resolutionSec: number = REFLECTOR_RESOLUTION_SEC): number {
+  return t0 + resolutionSec;
+}
+
+/**
+ * Probability that a manipulated price record persists for at least `periods` consecutive
+ * oracle records given an empty-bucket rate `emptyBucketRate` in [0, 1] and carry-forward on empty ticks:
+ *   P(survives >= N records) = emptyBucketRate^(N - 1)
+ * For N = 1 (the record itself), probability is 1. For N = 2 (persists through 1 empty period), it equals emptyBucketRate.
+ */
+export function persistenceProbability(emptyBucketRate: number, consecutivePeriods: number = 2): number {
+  if (consecutivePeriods <= 1) return 1;
+  const p = Math.min(1, Math.max(0, emptyBucketRate));
+  return Math.pow(p, consecutivePeriods - 1);
+}
+
+/**
  * Group Horizon trades into 300s buckets stamped by period start t0 (reflector-stellar-connector src/index.js:208).
  */
 export function bucketizeTrades(trades: RawTrade[], resolutionSec: number = REFLECTOR_RESOLUTION_SEC): Bucket[] {
@@ -232,7 +254,7 @@ export function replayYieldBlox(
       t: "2026-02-22T00:15:00Z",
       kind: "PREDICTED_RECORD_JUMP",
       visibility: "public_trades",
-      detail: `Reflector 300s period [00:10, 00:15) closed with predicted VWAP $${predictedUsd.toFixed(6)} (~101x normal ~$1.0574)`,
+      detail: `Bucket [00:10, 00:15) -> record ts 1771719300 (00:15:00Z) predicted VWAP $${predictedUsd.toFixed(6)} (~101x normal ~$1.0574)`,
       secondsBeforeFirstBorrow: deltaSec("2026-02-22T00:15:00Z"),
     },
     {
