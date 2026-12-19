@@ -59,7 +59,7 @@ When `Q = 0`, any non-zero print sets the bucket price. `print_to_move` is a **n
 | `PYUSD` | `$13.74` | `6,035.3` (`F`) | `$220.98` | `375.2` (`D`) |
 
 ## 4. Alert Rules, Sample Sizes & Holdout Audit
-- **Caveats:** The positive incident count is **one** (YieldBlox, Feb 2026). `EXTREME_OFFER` was tuned from `>=5x` to `>=10x` **after** seeing resting dust asks in the primary 7-day sample.
+- **Caveats:** The positive incident count is **one** (YieldBlox, Feb 2026). `EXTREME_OFFER` was tuned from `>=5x` to `>=10x` **after** seeing resting dust asks in the primary 7-day sample, and has **no historical holdout** until enough 5-minute snapshots accumulate in `fixtures/orderbook-log/snapshots.jsonl` (collected by `scripts/record-orderbook.mjs` and scored by `scripts/orderbook-fp-rate.mjs`).
 - **Primary window (7d ending `2026-12-19`, `5,627` active 300s buckets):**
   - `XLM/USDC` (`2,016/2,016` buckets, med `$0.1191`): `PREDICTED_RECORD_JUMP>=3x`: `0`, `WASH_PRINT`: `0`, live `EXTREME_OFFER>=5x`: `0/200`.
   - `EURC/USDC` (`2,008/2,016` buckets, med `$1.0710`): `JUMP>=3x`: `0`, `WASH_PRINT`: `0`, live `EXTREME_OFFER>=5x`: `8/164`.
