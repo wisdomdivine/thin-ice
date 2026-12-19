@@ -1,0 +1,111 @@
+{
+  "predictedPrice": "10672040959282194",
+  "onchainPrice": "10673728301028137",
+  "errorPct": -0.015808363285592486,
+  "daily": [
+    {
+      "date": "2026-02-15",
+      "usdVolume": 28.11,
+      "p50Print10x": 0.4266,
+      "pctBucketsUnder1k": 100
+    },
+    {
+      "date": "2026-02-16",
+      "usdVolume": 61.87,
+      "p50Print10x": 0.4126,
+      "pctBucketsUnder1k": 100
+    },
+    {
+      "date": "2026-02-17",
+      "usdVolume": 4.97,
+      "p50Print10x": 0.3874,
+      "pctBucketsUnder1k": 100
+    },
+    {
+      "date": "2026-02-18",
+      "usdVolume": 6.35,
+      "p50Print10x": 0.3843,
+      "pctBucketsUnder1k": 100
+    },
+    {
+      "date": "2026-02-19",
+      "usdVolume": 27.36,
+      "p50Print10x": 0.2703,
+      "pctBucketsUnder1k": 100
+    },
+    {
+      "date": "2026-02-20",
+      "usdVolume": 140.57,
+      "p50Print10x": 0.3588,
+      "pctBucketsUnder1k": 100
+    },
+    {
+      "date": "2026-02-21",
+      "usdVolume": 182.13,
+      "p50Print10x": 0.2213,
+      "pctBucketsUnder1k": 100
+    }
+  ],
+  "timeline": [
+    {
+      "t": "2026-02-21T23:38:51Z",
+      "kind": "EXTREME_OFFER",
+      "visibility": "public_trades",
+      "txHash": "09e1a9d1197c9bf0af4e87da328c4f2d5eb49b487630aa61991fb5c1c4637cdb",
+      "detail": "Sell offer 1.2185312 USTRY at 106.7372828 USDC/USTRY (account listed by BlockSec as attacker-controlled: GCNF5GNR...)",
+      "secondsBeforeFirstBorrow": 2519
+    },
+    {
+      "t": "2026-02-22T00:10:21Z",
+      "kind": "WASH_PRINT",
+      "visibility": "public_trades",
+      "detail": "Partial fill 0.0501003 USTRY for 5.3475699 USDC at 106.7372830 (GCNF5GNR... -> GDHRCQNC..., both on BlockSec list)",
+      "secondsBeforeFirstBorrow": 629
+    },
+    {
+      "t": "2026-02-22T00:15:00Z",
+      "kind": "PREDICTED_RECORD_JUMP",
+      "visibility": "public_trades",
+      "detail": "Bucket [00:10, 00:15) -> record ts 1771719300 (00:15:00Z) predicted VWAP $106.720410 (~101x normal ~$1.0574)",
+      "secondsBeforeFirstBorrow": 350
+    },
+    {
+      "t": "2026-02-22T00:15:22Z",
+      "kind": "ON_CHAIN_RECORD",
+      "visibility": "on_chain",
+      "txHash": "56466ad66cd5c49a251b9f1c7c0cf6b1b2f62d121b58ff856e2b43673b22be51",
+      "detail": "Reflector admin set_price(1771719300000): USTRY[13] = 10673728301028137 ($106.7372830) — ledger 61340315",
+      "secondsBeforeFirstBorrow": 328
+    },
+    {
+      "t": "2026-02-22T00:20:27Z",
+      "kind": "ON_CHAIN_RECORD",
+      "visibility": "on_chain",
+      "txHash": "a37492555ca2d6c9803718665dba28b2f72a4236277c8dfcb36bf508880d96b3",
+      "detail": "Reflector admin set_price(1771719600000): USTRY[13] = 10673728301028137 ($106.7372830) — ledger 61340367",
+      "secondsBeforeFirstBorrow": 23
+    },
+    {
+      "t": "2026-02-22T00:20:50Z",
+      "kind": "BORROW",
+      "visibility": "on_chain",
+      "txHash": "01c2ba7553c2e22d64adca8849a30f296c76fcd91f49a2eca383113d7d307b8b",
+      "detail": "GBO7VUL2... borrowed 14,000.0000 USDC from YieldBlox pool",
+      "secondsBeforeFirstBorrow": 0
+    },
+    {
+      "t": "2026-02-22T00:22:09Z",
+      "kind": "BORROW",
+      "visibility": "on_chain",
+      "txHash": "ae721cacee382bdecac8d2c47286ecd42cb4711f658bb2aec7cba60dc64a31ff",
+      "detail": "GBO7VUL2... borrowed 1,000,196.7041 USDC from YieldBlox pool"
+    },
+    {
+      "t": "2026-02-22T00:24:27Z",
+      "kind": "BORROW",
+      "visibility": "on_chain",
+      "txHash": "3e81a3f7b6e17cc22d0a1f33e9dcf90e5664b125b9e61f108b8d2f082f2d4657",
+      "detail": "GBO7VUL2... borrowed 61,249,278.3065 XLM from YieldBlox pool (~$9.83M at $0.16046 XLM/USDC)"
+    }
+  ]
+}
