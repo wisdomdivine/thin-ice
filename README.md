@@ -33,7 +33,7 @@ npm run thinice -- scan <POOL_ID> --full    # show full pool address locally (do
 | Criterion | Evidence in this repo |
 |---|---|
 | **Working Product (30)** | `npm ci && npm run demo` runs offline from pinned fixtures in under 5s; `npm run demo:live` and `thinice scan <pool-id>` run read-only against Stellar Mainnet (Protocol 30, `@stellar/stellar-sdk@17.4.0`). |
-| **Innovation (25)** | First Stellar tool modeling Reflector's exact 300s `getVWAP` formula to compute `print_to_move(k) = Q * (k - 1)` against pool exposure (`max_drain_usd`), backtested on the real YieldBlox incident. |
+| **Innovation (25)** | First Stellar tool modeling Reflector's exact 300s `getVWAP` formula to compute `print_to_move(k) = Q * (k - 1)` against pool exposure (`max_drain_usd`), **replayed** on the real YieldBlox incident. |
 | **Market Fit (25)** | Built for Blend V2 pool operators, risk curators, and auditors deciding which assets can safely serve as collateral before listing. |
 | **Code Quality (20)** | Strict TypeScript, frozen `contracts/types.ts`, zero API keys, golden tests (`packages/engine/src/engine.test.ts`), GitHub Actions CI (`.github/workflows/ci.yml`), responsible disclosure policy (`SECURITY.md`). |
 
@@ -53,8 +53,9 @@ See [docs/method.md](docs/method.md) for exact provenance labels (verified on-ch
 ## Limits & What Is a Heuristic
 
 - **Heuristic:** Letter grades (`A–F`) on `exploitability = max_drain_usd / max(p50_print_10x, 1)` and alert labels (`EXTREME_OFFER`, `WASH_PRINT`, `ORACLE_RECORD_JUMP`). The replay price and `print_to_move` USD numbers are facts from public data.
-- **Live data scope:** `metric` and `scan` currently read direct SDEX/USDC trades from Horizon `/trade_aggregations?resolution=300000`. Adding AMM pool and cross-pair volume into `Q` is next (see `docs/method.md`).
-- **Retention:** Public Horizon omits `result_meta_xdr` and public Soroban RPC prunes after ~7 days; the Feb 2026 replay uses pinned fixtures in `fixtures/`.
+- **Live data scope:** `metric` and `scan` aggregate **SDEX + Classic AMM LPs** (Horizon `/trade_aggregations?resolution=300000`), **cross-pair `asset/XLM`** 300s volume, and **Aqua AMM** 24h average per-bucket volume (`amm-api.aqua.network/pools/`). Sushi Soroban swap events are not yet indexed.
+- **Claim precision:** This repo shows the Feb 2026 YieldBlox exploit **replayed** from public data — it does not claim what an undeployed tool "would have prevented."
+- **Retention:** Public Horizon omits `result_meta_xdr` and public Soroban RPC prunes after ~7 days; the Feb 2026 replay uses SHA-256-verified pinned fixtures in `fixtures/MANIFEST.sha256`.
 - **Disclosure:** Per [SECURITY.md](SECURITY.md), this repo never publishes a ranked list of exploitable live pools.
 
 ## License
