@@ -20,8 +20,8 @@ Usage:
   thinice scan <POOL_CONTRACT_ID> [--full] [--json]
   thinice watch <CODE:ISSUER> [--webhook <URL>] [--once] [--interval <sec>]
   thinice watch --replay [--webhook <URL>]
-  thinice oracle watch [--pool <POOL_ID>] [--full] [--log <FILE>] [--webhook <URL>] [--once] [--interval <sec>]
-  thinice oracle watch --replay yieldblox [--pool historical] [--full]
+  thinice oracle watch [--pool <POOL_ID>] [--full] [--log <FILE>] [--webhook <URL>] [--min-severity info|warning|critical] [--once] [--interval <sec>]
+  thinice oracle watch --replay yieldblox [--pool historical] [--full] [--min-severity info|warning|critical]
   thinice oracle audit --days <N>
 `);
 }
@@ -51,8 +51,9 @@ const intervalSec = Number(getFlagValue(args, "--interval") ?? "60");
 const jumpArg = getFlagValue(args, "--jump");
 const devArg = getFlagValue(args, "--dev");
 const thinArg = getFlagValue(args, "--thin");
+const minSeverityArg = getFlagValue(args, "--min-severity");
 const skipIdx = new Set<number>();
-for (const name of ["--webhook", "--interval", "--log", "--pool", "--days", "--jump", "--dev", "--thin"]) {
+for (const name of ["--webhook", "--interval", "--log", "--pool", "--days", "--jump", "--dev", "--thin", "--min-severity"]) {
   const i = args.indexOf(name);
   if (i >= 0 && i + 1 < args.length) skipIdx.add(i + 1);
 }
@@ -194,6 +195,10 @@ if (cmd === "replay") {
     ...(thinArg ? { thinBucketUsd: Number(thinArg) } : {}),
   };
   if (sub === "watch") {
+    const minSev =
+      minSeverityArg === "info" || minSeverityArg === "warning" || minSeverityArg === "critical"
+        ? minSeverityArg
+        : undefined;
     if (replayFlag) {
       const target = positional[2] ?? "yieldblox";
       if (target !== "yieldblox") {
@@ -206,6 +211,9 @@ if (cmd === "replay") {
         thresholds,
       });
       for (const a of alerts) {
+        if (minSev && (minSev === "critical" ? a.severity !== "critical" : minSev === "warning" ? a.severity === "info" : false)) {
+          continue;
+        }
         process.stdout.write(JSON.stringify(a) + "\n");
       }
     } else {
@@ -217,6 +225,7 @@ if (cmd === "replay") {
           webhookUrl,
           intervalSec: Number(getFlagValue(args, "--interval") ?? "30"),
           once: onceFlag,
+          minSeverity: minSev ?? "warning",
           thresholds,
         });
       } catch (err) {

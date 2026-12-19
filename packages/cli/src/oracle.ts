@@ -14,6 +14,7 @@ import {
   DEFAULT_WATCH_THRESHOLDS,
   FIRST_BORROW_TIME,
   getVWAP,
+  meetsMinSeverity,
   MIN_VOLUME_STROOPS,
   OracleWatchEvaluator,
   percentile,
@@ -23,6 +24,7 @@ import {
   YIELDBLOX_POOL_HISTORICAL_ON_ICE,
   type BucketInfo,
   type OracleAlert,
+  type OracleAlertSeverity,
   type PoolContext,
   type RawTrade,
   type WatchedOracleAsset,
@@ -193,6 +195,7 @@ export async function runLiveOracleWatch(opts: {
   webhookUrl?: string;
   intervalSec?: number;
   once?: boolean;
+  minSeverity?: OracleAlertSeverity;
   thresholds?: Partial<typeof DEFAULT_WATCH_THRESHOLDS>;
 }): Promise<void> {
   const cache = loadOracleAssets();
@@ -266,7 +269,9 @@ export async function runLiveOracleWatch(opts: {
         bucketMap.set(a.index, b);
       }
       const alerts = evaluator.evaluateRecord(decoded, watched, (a) => bucketMap.get(a.index) ?? { trades: 0, usdVolume: 0, expectedPrice: null });
+      const minSev = opts.minSeverity ?? "warning";
       for (const alert of alerts) {
+        if (!meetsMinSeverity(alert.severity, minSev)) continue;
         await emitAlert(alert, opts.logPath, opts.webhookUrl);
       }
     }
