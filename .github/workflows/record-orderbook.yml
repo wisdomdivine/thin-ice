@@ -2,7 +2,7 @@ name: Record Orderbook Snapshots
 
 on:
   schedule:
-    - cron: "*/5 * * * *"
+    - cron: "*/15 * * * *"
   workflow_dispatch:
 
 permissions:
@@ -13,13 +13,18 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+        with:
+          ref: main
       - uses: actions/setup-node@v4
         with:
           node-version: "22"
-      - run: node scripts/record-orderbook.mjs
       - run: |
+          # Keep main free of data commits: write snapshots to the dedicated `orderbook-log` branch
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git fetch origin orderbook-log || true
+          git checkout -B orderbook-log origin/orderbook-log || git checkout -B orderbook-log
+          node scripts/record-orderbook.mjs
           git add fixtures/orderbook-log/snapshots.jsonl
-          git diff --cached --quiet || git commit -m "chore(data): append 5m SDEX orderbook snapshot"
-          git push
+          git diff --cached --quiet || git commit -m "chore(data): append 15m SDEX orderbook snapshot"
+          git push -u origin orderbook-log

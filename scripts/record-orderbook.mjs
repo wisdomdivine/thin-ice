@@ -1,8 +1,10 @@
 #!/usr/bin/env node
 /**
  * Append-only SDEX order-book snapshot recorder (read-only, no secrets).
- * Snapshots top asks and bids for XLM, USDC (via XLM/USDC), EURC, PYUSD, and USTRY
- * to fixtures/orderbook-log/snapshots.jsonl.
+ * Snapshots top asks and bids (including last_modified_time when available) for
+ * XLM, USDC (via XLM/USDC), EURC, PYUSD, and USTRY to fixtures/orderbook-log/snapshots.jsonl.
+ *
+ * Rule: EXTREME_OFFER_NEW = ask >= 10x mid AND (created/modified in last 60 minutes OR new since previous snapshot).
  */
 import fs from "node:fs";
 import path from "node:path";
@@ -21,7 +23,24 @@ const OUT_DIR = path.resolve(process.cwd(), "fixtures/orderbook-log");
 const OUT_FILE = path.join(OUT_DIR, "snapshots.jsonl");
 fs.mkdirSync(OUT_DIR, { recursive: true });
 
-const ts = new Date().toISOString();
+// Load previous snapshot keys per asset for EXTREME_OFFER_NEW detection
+const prevExtremeKeys = new Map();
+if (fs.existsSync(OUT_FILE)) {
+  const lines = fs.readFileSync(OUT_FILE, "utf8").trim().split("\n").filter(Boolean);
+  for (const l of lines) {
+    try {
+      const r = JSON.parse(l);
+      if (r.asset && Array.isArray(r.extreme10xOffers)) {
+        prevExtremeKeys.set(r.asset, new Set(r.extreme10xOffers.map((o) => `${o.price}:${o.amount}`)));
+      }
+    } catch {
+      // ignore malformed historical row
+    }
+  }
+}
+
+const nowMs = Date.now();
+const ts = new Date(nowMs).toISOString();
 const rows = [];
 
 for (const p of PAIRS) {
@@ -42,13 +61,54 @@ for (const p of PAIRS) {
     continue;
   }
   const ob = await r.json();
-  const asks = (ob.asks ?? []).map((a) => ({ price: Number(a.price), amount: Number(a.amount) }));
-  const bids = (ob.bids ?? []).map((b) => ({ price: Number(b.price), amount: Number(b.amount) }));
+  const asks = (ob.asks ?? []).map((a) => ({
+    price: Number(a.price),
+    amount: Number(a.amount),
+  }));
+  const bids = (ob.bids ?? []).map((b) => ({
+    price: Number(b.price),
+    amount: Number(b.amount),
+  }));
   const bestAsk = asks[0]?.price ?? null;
   const bestBid = bids[0]?.price ?? null;
   const mid = bestAsk != null && bestBid != null ? (bestAsk + bestBid) / 2 : bestAsk ?? bestBid ?? null;
-  const extreme10x = mid != null ? asks.filter((a) => a.price >= 10 * mid).length : 0;
-  const extreme5x = mid != null ? asks.filter((a) => a.price >= 5 * mid).length : 0;
+
+  // Horizon /order_book omits last_modified_time; fetch /offers for asks to get last_modified_time on extreme offers
+  const extreme10xOffers = [];
+  if (mid != null) {
+    const ext = asks.filter((a) => a.price >= 10 * mid);
+    if (ext.length > 0) {
+      const oq = new URLSearchParams({
+        selling: p.code === "XLM" ? "native" : `${p.code}:${p.issuer}`,
+        buying: `USDC:${USDC_ISSUER}`,
+        limit: "200",
+        order: "desc",
+      });
+      let offerMeta = [];
+      try {
+        const oj = await (await fetch(`${HORIZON}/offers?${oq}`)).json();
+        offerMeta = oj._embedded?.records ?? [];
+      } catch {
+        offerMeta = [];
+      }
+      const prevSet = prevExtremeKeys.get(p.asset) ?? new Set();
+      for (const a of ext) {
+        const match = offerMeta.find((o) => Math.abs(Number(o.price) - a.price) / a.price < 1e-6);
+        const lastMod = match?.last_modified_time ?? null;
+        const recent = lastMod != null && nowMs - Date.parse(lastMod) <= 60 * 60 * 1000;
+        const isNew = !prevSet.has(`${a.price}:${a.amount}`);
+        extreme10xOffers.push({
+          price: a.price,
+          amount: a.amount,
+          last_modified_time: lastMod,
+          isNew,
+          isRecent60m: recent,
+          isExtremeOfferNew: isNew || recent,
+        });
+      }
+    }
+  }
+
   rows.push({
     ts,
     asset: p.asset,
@@ -58,8 +118,9 @@ for (const p of PAIRS) {
     mid,
     askCount: asks.length,
     bidCount: bids.length,
-    extreme5xAsks: extreme5x,
-    extreme10xAsks: extreme10x,
+    extreme10xAsks: extreme10xOffers.length,
+    extremeOfferNewCount: extreme10xOffers.filter((o) => o.isExtremeOfferNew).length,
+    extreme10xOffers: extreme10xOffers.slice(0, 10),
     topAsks: asks.slice(0, 5),
     topBids: bids.slice(0, 5),
   });

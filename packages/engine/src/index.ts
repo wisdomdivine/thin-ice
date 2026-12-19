@@ -20,6 +20,7 @@ export const XLM_BORROW_TX = "3e81a3f7b6e17cc22d0a1f33e9dcf90e5664b125b9e61f108b
 export const FIRST_BORROW_TIME = "2026-02-22T00:20:50Z";
 export const REFLECTOR_UPDATE_TX_0015 = "56466ad66cd5c49a251b9f1c7c0cf6b1b2f62d121b58ff856e2b43673b22be51";
 export const REFLECTOR_UPDATE_TX_0020 = "a37492555ca2d6c9803718665dba28b2f72a4236277c8dfcb36bf508880d96b3";
+export const REFLECTOR_UPDATE_TX_0025 = "1a94a8a3f03bdff595caef764404d3d2b6a1e05c1bd276a82d9d6122eedf37ca";
 export const ONCHAIN_PRICE_14 = "10673728301028137";
 export const ONCHAIN_PRICE_USD = 106.73728301028137;
 
@@ -294,6 +295,13 @@ export function replayYieldBlox(
       visibility: "on_chain",
       txHash: XLM_BORROW_TX,
       detail: "GBO7VUL2... borrowed 61,249,278.3065 XLM from YieldBlox pool (~$9.83M at $0.16046 XLM/USDC)",
+    },
+    {
+      t: "2026-02-22T00:25:24Z",
+      kind: "ON_CHAIN_RECORD",
+      visibility: "on_chain",
+      txHash: REFLECTOR_UPDATE_TX_0025,
+      detail: "Correction record set_price(1771719900000): USTRY[13] = 106129555648952 ($1.0612956) — ledger 61340418",
     },
   ];
 

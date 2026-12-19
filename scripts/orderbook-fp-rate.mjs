@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 /**
- * Computes EXTREME_OFFER false-positive rate from fixtures/orderbook-log/snapshots.jsonl.
- * Note: Honest limitation — EXTREME_OFFER has no historical holdout until enough snapshots exist.
+ * Reports EXTREME_OFFER_NEW (ask >= 10x mid, created/modified within 60m OR new since prev snapshot)
+ * per day per asset from fixtures/orderbook-log/snapshots.jsonl.
  */
 import fs from "node:fs";
 import path from "node:path";
@@ -16,21 +16,23 @@ const lines = fs.readFileSync(LOG_FILE, "utf8").trim().split("\n").filter(Boolea
 const byAsset = new Map();
 for (const line of lines) {
   const row = JSON.parse(line);
-  if (row.error) continue;
-  const arr = byAsset.get(row.asset) ?? [];
-  arr.push(row);
-  byAsset.set(row.asset, arr);
+  if (row.error || !row.ts || !row.asset) continue;
+  const day = row.ts.slice(0, 10);
+  const entry = byAsset.get(row.asset) ?? { days: new Set(), snapshots: 0, newEvents: 0, resting10xSnapshots: 0 };
+  entry.days.add(day);
+  entry.snapshots += 1;
+  entry.newEvents += Number(row.extremeOfferNewCount ?? 0);
+  if (Number(row.extreme10xAsks ?? 0) > 0) entry.resting10xSnapshots += 1;
+  byAsset.set(row.asset, entry);
 }
 
-console.log(`=== EXTREME_OFFER SNAPSHOT AUDIT (${lines.length} total rows) ===`);
-for (const [asset, arr] of byAsset.entries()) {
-  const n = arr.length;
-  const hit5x = arr.filter((r) => r.extreme5xAsks > 0).length;
-  const hit10x = arr.filter((r) => r.extreme10xAsks > 0).length;
+console.log(`=== EXTREME_OFFER_NEW RATE (${lines.length} total rows) ===`);
+for (const [asset, st] of byAsset.entries()) {
+  const days = Math.max(1, st.days.size);
   console.log(
-    `  ${asset.padEnd(6)} snapshots=${String(n).padStart(4)}  >=5x_rate=${((hit5x / n) * 100).toFixed(1).padStart(5)}% (${hit5x}/${n})  >=10x_rate=${((hit10x / n) * 100).toFixed(1).padStart(5)}% (${hit10x}/${n})`
+    `  ${asset.padEnd(6)} snapshots=${String(st.snapshots).padStart(4)}  days=${days}  EXTREME_OFFER_NEW/day=${(st.newEvents / days).toFixed(2).padStart(6)}  resting>=10x_snapshots=${st.resting10xSnapshots}/${st.snapshots}`
   );
 }
 if (lines.length < 500) {
-  console.log("\nNote: Fewer than 500 snapshot rows recorded. EXTREME_OFFER has no historical holdout yet.");
+  console.log("\nNote: Fewer than 500 snapshot rows recorded. EXTREME_OFFER_NEW has no historical holdout yet.");
 }

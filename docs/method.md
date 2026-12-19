@@ -11,15 +11,18 @@
 - **Timestamp mapping (reconciled with live on-chain `set_price` txs):**
   - `reflector-network/reflector-node` (`src/domain/prices/price-manager.js:184-201`): `getConcensusData` starts at `currentTimestamp = timestamp - timeframe`, increments by `minute`, and loops `while (currentTimestamp < timestamp)` — so a **`set_price(timestamp)` record carries the preceding window `(timestamp - timeframe, timestamp]`** (stamped at bucket **END**, `t1 = t0 + 300`).
   - `reflector-stellar-connector` (`src/dex/index.js:24-25`, `src/index.js:208`): stamps internal per-period debug objects with `ts = from + period * i`, which `reflector-node` (`src/domain/prices/trades-cache.js:70`) strips before gossip sync.
-  - **Carry-forward on empty buckets:** In `reflector-node` (`src/domain/runners/oracle-runner.js:180-182`), heartbeat updates on `ORACLE_BEAM` explicitly carry forward the previous on-chain price (`prices[assetIndex] = prices[assetIndex] || lastPrices[assetIndex]?.price || 0n`), while `ContractTypes.ORACLE` (`oracle-runner.js:158-159`) returns `prices` directly in the current `master` branch. On-chain, during the Feb 22, 2026 YieldBlox incident, Reflector's `CALI2BY...` admin account **did** repeat the previous price on empty periods: `set_price(1771719600000)` (`00:20:00Z`) repeated `10673728301028137` from `00:15:00Z`, and `set_price(1771720200000)` (`00:30:00Z`) repeated `106129555648952` from `00:25:00Z`. (Whether the Feb 2026 deployment ran an earlier node branch or `CALI2BY...` carries forward on empty ticks is not determinable from `master` alone; we report both the source line and the verified on-chain behavior.)
+  - **Carry-forward on empty buckets (observed on-chain; mechanism not found in `master` source):** In `reflector-node` (`src/domain/runners/oracle-runner.js:180-182`), heartbeat updates on `ORACLE_BEAM` explicitly carry forward the previous on-chain price (`prices[assetIndex] = prices[assetIndex] || lastPrices[assetIndex]?.price || 0n`), while `ContractTypes.ORACLE` (`oracle-runner.js:158-159`) returns `prices` directly in the current `master` branch. On-chain, during Feb 15–22, 2026, **`1,453 / 2,005` (`72.47%`)** consecutive `set_price` updates on `CALI2BY...` repeated the exact previous `USTRY[13]` value (including `00:20:00Z` repeating `10673728301028137` and `00:30:00Z` repeating `106129555648952`). Carry-forward is therefore **observed on-chain; mechanism not found in `master` source**.
   - `reflector-contract` (`oracle/src/timestamps.rs:8-14`): floors any record timestamp to `(value / timeframe) * timeframe` (ms).
-- **Persistence metric (derived from empty-bucket rate + carry-forward):**
-  If an asset's empty-bucket rate is `p = empty_buckets / total_buckets`, the probability that a manipulated record survives at least `N` consecutive 300s oracle updates under carry-forward is:
-  ```
-  P(survives >= N periods) = p^(N - 1)   for N >= 2
-  ```
-  - **USTRY/USDC Feb 15–21, 2026 (7d, `545/2,016` active buckets, `p_empty = 0.7297`):** `P(N>=2) = 73.0%`, `P(N>=3) = 53.2%`. On Feb 21 alone (`62/288` active, `p_empty = 0.7847`): **`P(N>=2) = 78.5%`**, **`P(N>=3) = 61.6%`**. This matches the real Feb 22 attack: the `$106.74` record persisted across **2 consecutive updates** (`00:15:00Z` and `00:20:00Z`, until `00:25:00Z`).
-  - **Live controls (24h ending `2026-12-19`, with cross-pair + Aqua AMM):** `XLM` (`p_empty = 0%`): `P(N>=2) = 0%`; `USDC` (`p_empty = 0%`): `0%`; `EURC` (`p_empty = 0%`): `0%`; `PYUSD` (`p_empty = 2.43%`): `P(N>=2) = 2.4%`, `P(N>=3) = 0.06%`.
+- **Full-week oracle reproduction (`2026-02-15T00:00Z` to `2026-02-22T01:00Z`, `fixtures/reflector_week_2026_02_15.json`):**
+  - Records decoded: **`2,006`** | USTRY/USDC trades: **`1,035`** | Active buckets compared: **`553`**
+  - **Exact 14-decimal integer matches:** **`550 / 553` (`99.46%`)** | Within 1%: **`553 / 553` (`100%`)** | Mean absolute error: **`0.0000286%`**
+  - **All 3 non-exact buckets:** `2026-02-15T09:05Z` (diff `-0.0000015%`, 5 trades), `2026-02-15T12:55Z` (diff `-0.0000027%`, 10 trades), and `2026-02-22T00:15Z` (diff `-0.0158%`, 2 trades — `$0.0000084` dust trade excluded on-chain).
+- **Empirical persistence metric (replaces independence assumption):**
+  From the measured repeat-run-length distribution across all `2,006` records (`1`: 239 runs, `2`: 96, `3`: 54, `4`: 36, `5`: 32, `6`: 20, `7`: 12, `8`: 14, `9`: 6, `10+`: 44; longest run: **`35` consecutive 300s periods** = 2h 55m):
+  - **Empirical `P(survives >= 2 periods)` = `56.78%`** *(lower than naive i.i.d. `72.97%` because trades cluster).*
+  - **Empirical `P(survives >= 3 periods)` = `39.42%`**.
+  - On Feb 22, the `$106.74` record persisted across **2 consecutive updates** (`00:15:00Z` and `00:20:00Z`, corrected at `00:25:24Z`).
+  - **Live controls (24h ending `2026-12-19`, with cross-pair + Aqua AMM, heuristic i.i.d. estimate):** `XLM` `0%`, `USDC` `0%`, `EURC` `0%`, `PYUSD` `2.4%`.
 - **Aggregator walk-back:** `blend-capital/oracle-aggregator` (`src/price_data.rs:9-59`) starts at `last_timestamp()`, walks backward in 300s steps to the first `Some(price)` within `max_age`, optionally checks `max_dev`, and scales decimals (14 → 7). It performs **no TWAP** and **no liquidity check**.
 
 ## 2. Independent On-Chain Ground Truth (Reflector Admin `set_price` Txs)
@@ -80,4 +83,6 @@ Bands on `exploitability = max_drain_usd / max(p50_print_10x, 1)` (heuristic): `
 Verified on `2026-12-19`:
 - `backstopV2.reward_zone()` (`CAQQR5SWBXKIGZKPBZDH3KM5GQ5GUTPKB7JAFCINLZBC5WXPJKRG3IM7`) exists and currently returns `[]`.
 - `factoryV2.is_pool()` (`CDSYOAVXFY7SM5S64IZPPPYB4GVGGLMQVFREPSQQEZVIWXX5R23G4QSU`) confirms `FixedV2` (`on_ice`) and `YieldBloxV2` (`on_ice`); V1 pools return `false` / `unreachable`.
+- **DefiLlama check (`https://api.llama.fi/protocols`):** `Blend Pools V2` reports **`$99,128,201.49`** TVL on Stellar, confirming active Blend V2 pools exist outside `blend-utils/mainnet.contracts.json`.
+- **Horizon check:** `GET /accounts/{factoryV2}/operations` returns `HTTP 400` because Horizon `/accounts/` only accepts `G...` accounts, not `C...` contract IDs.
 - Because `factoryV2` does not expose `get_all_pools()` and `reward_zone()` is currently empty, `thinice scan <POOL_ID>` is **address-based**.
