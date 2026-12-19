@@ -1,0 +1,42 @@
+{
+  "oracle": "CALI2BYU2JE6WVRUFYTS6MSBNEHGJ35P4AVCZYF3B6QOE3QKOB2PLE6M",
+  "admin": "GC2M2UTZ57GSENZBTPMLPB6QSAL2USIPHMXSUCT2I3V24GYWF3EI6RFA",
+  "ustryAssetIndex": 13,
+  "updates": [
+    {
+      "ledger": 61340264,
+      "ledgerCloseTime": "2026-02-22T00:10:26Z",
+      "txHash": "088fa7ebdb8a452a6d8d8e34f3f6f968e4a92062498d5276bbedc69feae63fb4",
+      "setPriceTsMs": "1771719000000",
+      "ustryPrice14": "105742379403813"
+    },
+    {
+      "ledger": 61340315,
+      "ledgerCloseTime": "2026-02-22T00:15:22Z",
+      "txHash": "56466ad66cd5c49a251b9f1c7c0cf6b1b2f62d121b58ff856e2b43673b22be51",
+      "setPriceTsMs": "1771719300000",
+      "ustryPrice14": "10673728301028137"
+    },
+    {
+      "ledger": 61340367,
+      "ledgerCloseTime": "2026-02-22T00:20:27Z",
+      "txHash": "a37492555ca2d6c9803718665dba28b2f72a4236277c8dfcb36bf508880d96b3",
+      "setPriceTsMs": "1771719600000",
+      "ustryPrice14": "10673728301028137"
+    },
+    {
+      "ledger": 61340418,
+      "ledgerCloseTime": "2026-02-22T00:25:24Z",
+      "txHash": "1a94a8a3f03bdff595caef764404d3d2b6a1e05c1bd276a82d9d6122eedf37ca",
+      "setPriceTsMs": "1771719900000",
+      "ustryPrice14": "106129555648952"
+    },
+    {
+      "ledger": 61340469,
+      "ledgerCloseTime": "2026-02-22T00:30:23Z",
+      "txHash": "9c619e93c4d10e045e2bbc37dcc794db67b594129846857191be50ce8dc99310",
+      "setPriceTsMs": "1771720200000",
+      "ustryPrice14": "106129555648952"
+    }
+  ]
+}

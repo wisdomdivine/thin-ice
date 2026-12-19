@@ -10,7 +10,7 @@ import {
   scValToNative,
 } from "@stellar/stellar-sdk";
 import type { PoolRisk, ReserveRisk } from "../../../contracts/types.js";
-import { computeExploitability, gradeExploitability } from "../../engine/src/index.js";
+import { computeExploitability, gradeExploitability, REFLECTOR_DEX_MAINNET } from "../../engine/src/index.js";
 import { fetchLiveAssetStats, KNOWN_ASSETS } from "../../data/src/index.js";
 
 export const RPC_MAINNET = "https://mainnet.sorobanrpc.com";
@@ -38,6 +38,26 @@ export function parseAggregatorAssetConfigs(assetConfigs: unknown): [string, any
     return Object.entries(assetConfigs as Record<string, any>);
   }
   return [];
+}
+
+export function classifyReserveGrade(
+  oracleSource: string,
+  cFactor: number,
+  maxDrainUsd: number,
+  p50Print10x: number
+): { exploitability: number; grade: ReserveRisk["grade"]; reason?: string } {
+  if (cFactor <= 0) {
+    return { exploitability: 0, grade: "A", reason: "Collateral factor is 0 (cannot be borrowed against)" };
+  }
+  if (oracleSource !== REFLECTOR_DEX_MAINNET) {
+    return {
+      exploitability: 0,
+      grade: "NOT_ASSESSED",
+      reason: `Oracle ${oracleSource.slice(0, 6)}...${oracleSource.slice(-4)} is not verified Reflector Stellar-DEX-only (${REFLECTOR_DEX_MAINNET.slice(0, 6)}...); Stellar-on-chain volume does not model this feed.`,
+    };
+  }
+  const exploitability = computeExploitability(maxDrainUsd, p50Print10x);
+  return { exploitability, grade: gradeExploitability(exploitability) };
 }
 
 export type DiscoveredPool = {
@@ -164,7 +184,7 @@ export async function scanBlendPool(poolId: string, rpcUrl: string = RPC_MAINNET
     });
   }
 
-  const gradeRank: Record<ReserveRisk["grade"], number> = { A: 1, B: 2, C: 3, D: 4, F: 5 };
+  const gradeRank: Record<ReserveRisk["grade"], number> = { NOT_ASSESSED: 0, A: 1, B: 2, C: 3, D: 4, F: 5 };
   const reserves: ReserveRisk[] = [];
 
   for (const r of rows) {
@@ -173,7 +193,7 @@ export async function scanBlendPool(poolId: string, rpcUrl: string = RPC_MAINNET
       .reduce((s, other) => s + Math.max(0, other.suppliedUsd - other.borrowedUsd), 0);
 
     let p50Print10x = 0;
-    if (KNOWN_ASSETS[r.symbol.toUpperCase()]) {
+    if (r.cFactor > 0 && r.oracleSource === REFLECTOR_DEX_MAINNET && KNOWN_ASSETS[r.symbol.toUpperCase()]) {
       try {
         const stats = await fetchLiveAssetStats(r.symbol.toUpperCase(), 24);
         p50Print10x = stats.printToMove.k10;
@@ -182,8 +202,7 @@ export async function scanBlendPool(poolId: string, rpcUrl: string = RPC_MAINNET
       }
     }
 
-    const exploitability = r.cFactor > 0 ? computeExploitability(maxDrainUsd, p50Print10x) : 0;
-    const grade: ReserveRisk["grade"] = r.cFactor > 0 ? gradeExploitability(exploitability) : "A";
+    const { exploitability, grade, reason } = classifyReserveGrade(r.oracleSource, r.cFactor, maxDrainUsd, p50Print10x);
 
     reserves.push({
       asset: r.symbol,
@@ -195,13 +214,17 @@ export async function scanBlendPool(poolId: string, rpcUrl: string = RPC_MAINNET
       maxDrainUsd: Number(maxDrainUsd.toFixed(2)),
       exploitability: Number(exploitability.toFixed(2)),
       grade,
+      ...(reason ? { reason } : {}),
     });
   }
 
-  const worst = reserves.reduce<ReserveRisk["grade"]>(
-    (acc, r) => (gradeRank[r.grade] > gradeRank[acc] ? r.grade : acc),
-    "A"
-  );
+  const assessed = reserves.filter((r) => r.grade !== "NOT_ASSESSED");
+  const worst = assessed.length === 0
+    ? "NOT_ASSESSED"
+    : assessed.reduce<ReserveRisk["grade"]>(
+        (acc, r) => (gradeRank[r.grade] > gradeRank[acc] ? r.grade : acc),
+        "A"
+      );
 
   return {
     pool: poolId,

@@ -13,7 +13,7 @@ import {
   detectWashPrint,
   detectOracleJump,
   replayYieldBlox,
-  THIRD_PARTY_ONCHAIN_PRICE_14,
+  ONCHAIN_PRICE_14,
   type RawTrade,
 } from "./index.js";
 
@@ -23,7 +23,7 @@ describe("Reflector VWAP golden vectors", () => {
   it("matches the exact 14-decimal integer division from the $5.35 wash trade", () => {
     const result = getVWAP(53_475_699n, 501_003n, 14);
     assert.equal(result, 10_673_728_301_028_137n);
-    assert.equal(result.toString(), THIRD_PARTY_ONCHAIN_PRICE_14);
+    assert.equal(result.toString(), ONCHAIN_PRICE_14);
   });
 
   it("returns 0n on zero volume or zero quoteVolume", () => {
@@ -40,7 +40,9 @@ describe("Reflector VWAP golden vectors", () => {
     assert.equal(replay.predictedPrice, "10672040959282194");
     assert.equal(replay.daily.length, 7);
     assert.ok(replay.daily.every((d) => d.pctBucketsUnder1k === 100));
-    assert.ok(replay.timeline.length >= 6);
+    assert.ok(replay.timeline.length >= 8);
+    assert.ok(replay.timeline.some((e) => e.kind === "PREDICTED_RECORD_JUMP" && e.visibility === "public_trades"));
+    assert.ok(replay.timeline.some((e) => e.kind === "ON_CHAIN_RECORD" && e.visibility === "on_chain"));
   });
   it("floors timestamps to 300s period start and maps the 00:10:21Z wash trade into [1771719000, 1771719300)", () => {
     const washSec = Math.floor(Date.parse("2026-02-22T00:10:21Z") / 1000);

@@ -18,8 +18,10 @@ export const FIRST_BORROW_TX = "01c2ba7553c2e22d64adca8849a30f296c76fcd91f49a2ec
 export const SECOND_BORROW_TX = "ae721cacee382bdecac8d2c47286ecd42cb4711f658bb2aec7cba60dc64a31ff";
 export const XLM_BORROW_TX = "3e81a3f7b6e17cc22d0a1f33e9dcf90e5664b125b9e61f108b8d2f082f2d4657";
 export const FIRST_BORROW_TIME = "2026-02-22T00:20:50Z";
-export const THIRD_PARTY_ONCHAIN_PRICE_14 = "10673728301028137";
-export const THIRD_PARTY_ONCHAIN_PRICE_USD = 106.73728301028137;
+export const REFLECTOR_UPDATE_TX_0015 = "56466ad66cd5c49a251b9f1c7c0cf6b1b2f62d121b58ff856e2b43673b22be51";
+export const REFLECTOR_UPDATE_TX_0020 = "a37492555ca2d6c9803718665dba28b2f72a4236277c8dfcb36bf508880d96b3";
+export const ONCHAIN_PRICE_14 = "10673728301028137";
+export const ONCHAIN_PRICE_USD = 106.73728301028137;
 
 export type RawTrade = {
   ledger_close_time: string;
@@ -110,7 +112,7 @@ export function percentile(sortedValues: number[], p: number): number {
  * Heuristic grading bands from Section 6 of the Build Brief.
  * Grades are a heuristic; replay prices and printToMove USD figures are the facts.
  */
-export function gradeExploitability(exploitability: number): ReserveRisk["grade"] {
+export function gradeExploitability(exploitability: number): "A" | "B" | "C" | "D" | "F" {
   if (exploitability < 1) return "A";
   if (exploitability < 10) return "B";
   if (exploitability < 100) return "C";
@@ -205,7 +207,7 @@ export function replayYieldBlox(
   // Note: Reflector getVWAP(quoteVolume, baseVolume, 14) gives USDC per 1 USTRY scaled by 10^14
   const vwap14 = getVWAP(BigInt(attackBucket.quoteVolume), BigInt(attackBucket.baseVolume), TARGET_DECIMALS);
   const predictedUsd = Number(vwap14) / 1e14;
-  const errorPct = ((predictedUsd - THIRD_PARTY_ONCHAIN_PRICE_USD) / THIRD_PARTY_ONCHAIN_PRICE_USD) * 100;
+  const errorPct = ((predictedUsd - ONCHAIN_PRICE_USD) / ONCHAIN_PRICE_USD) * 100;
 
   const firstBorrowSec = Math.floor(Date.parse(FIRST_BORROW_TIME) / 1000);
   const deltaSec = (iso: string) => firstBorrowSec - Math.floor(Date.parse(iso) / 1000);
@@ -214,6 +216,7 @@ export function replayYieldBlox(
     {
       t: "2026-02-21T23:38:51Z",
       kind: "EXTREME_OFFER",
+      visibility: "public_trades",
       txHash: ATTACK_OFFER_TX,
       detail: "Sell offer 1.2185312 USTRY at 106.7372828 USDC/USTRY (account listed by BlockSec as attacker-controlled: GCNF5GNR...)",
       secondsBeforeFirstBorrow: deltaSec("2026-02-21T23:38:51Z"),
@@ -221,18 +224,37 @@ export function replayYieldBlox(
     {
       t: "2026-02-22T00:10:21Z",
       kind: "WASH_PRINT",
+      visibility: "public_trades",
       detail: "Partial fill 0.0501003 USTRY for 5.3475699 USDC at 106.7372830 (GCNF5GNR... -> GDHRCQNC..., both on BlockSec list)",
       secondsBeforeFirstBorrow: deltaSec("2026-02-22T00:10:21Z"),
     },
     {
       t: "2026-02-22T00:15:00Z",
-      kind: "ORACLE_RECORD_JUMP",
-      detail: `Reflector 300s period [00:10, 00:15) closed with VWAP $${predictedUsd.toFixed(6)} (~101x normal ~$1.0574)`,
+      kind: "PREDICTED_RECORD_JUMP",
+      visibility: "public_trades",
+      detail: `Reflector 300s period [00:10, 00:15) closed with predicted VWAP $${predictedUsd.toFixed(6)} (~101x normal ~$1.0574)`,
       secondsBeforeFirstBorrow: deltaSec("2026-02-22T00:15:00Z"),
+    },
+    {
+      t: "2026-02-22T00:15:22Z",
+      kind: "ON_CHAIN_RECORD",
+      visibility: "on_chain",
+      txHash: REFLECTOR_UPDATE_TX_0015,
+      detail: "Reflector admin set_price(1771719300000): USTRY[13] = 10673728301028137 ($106.7372830) — ledger 61340315",
+      secondsBeforeFirstBorrow: deltaSec("2026-02-22T00:15:22Z"),
+    },
+    {
+      t: "2026-02-22T00:20:27Z",
+      kind: "ON_CHAIN_RECORD",
+      visibility: "on_chain",
+      txHash: REFLECTOR_UPDATE_TX_0020,
+      detail: "Reflector admin set_price(1771719600000): USTRY[13] = 10673728301028137 ($106.7372830) — ledger 61340367",
+      secondsBeforeFirstBorrow: deltaSec("2026-02-22T00:20:27Z"),
     },
     {
       t: FIRST_BORROW_TIME,
       kind: "BORROW",
+      visibility: "on_chain",
       txHash: FIRST_BORROW_TX,
       detail: "GBO7VUL2... borrowed 14,000.0000 USDC from YieldBlox pool",
       secondsBeforeFirstBorrow: 0,
@@ -240,12 +262,14 @@ export function replayYieldBlox(
     {
       t: "2026-02-22T00:22:09Z",
       kind: "BORROW",
+      visibility: "on_chain",
       txHash: SECOND_BORROW_TX,
       detail: "GBO7VUL2... borrowed 1,000,196.7041 USDC from YieldBlox pool",
     },
     {
       t: "2026-02-22T00:24:27Z",
       kind: "BORROW",
+      visibility: "on_chain",
       txHash: XLM_BORROW_TX,
       detail: "GBO7VUL2... borrowed 61,249,278.3065 XLM from YieldBlox pool (~$9.83M at $0.16046 XLM/USDC)",
     },
@@ -260,7 +284,7 @@ export function replayYieldBlox(
 
   return {
     predictedPrice: vwap14.toString(),
-    onchainPrice: THIRD_PARTY_ONCHAIN_PRICE_14,
+    onchainPrice: ONCHAIN_PRICE_14,
     errorPct,
     daily,
     timeline,

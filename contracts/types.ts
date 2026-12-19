@@ -31,7 +31,8 @@ export type ReserveRisk = {
   maxDev?: number;
   maxDrainUsd: number;
   exploitability: number;
-  grade: "A" | "B" | "C" | "D" | "F";
+  grade: "A" | "B" | "C" | "D" | "F" | "NOT_ASSESSED";
+  reason?: string;
 };
 
 export type PoolRisk = {
@@ -43,7 +44,8 @@ export type PoolRisk = {
 
 export type TimelineEvent = {
   t: string;
-  kind: "EXTREME_OFFER" | "WASH_PRINT" | "ORACLE_RECORD_JUMP" | "BORROW";
+  kind: "EXTREME_OFFER" | "WASH_PRINT" | "PREDICTED_RECORD_JUMP" | "ON_CHAIN_RECORD" | "BORROW";
+  visibility: "public_trades" | "on_chain";
   txHash?: string;
   detail: string;
   secondsBeforeFirstBorrow?: number;

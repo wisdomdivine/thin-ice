@@ -46,7 +46,7 @@ if (cmd === "replay") {
     const onchainUsd = (Number(result.onchainPrice) / 1e14).toFixed(6);
     console.log("=== THIN ICE: YIELDBLOX REPLAY (OFFLINE FIXTURES) ===");
     console.log(`Predicted Reflector 300s VWAP [00:10, 00:15): $${predUsd} (raw: ${result.predictedPrice})`);
-    console.log(`Reported on-chain price (3rd-party decode):   $${onchainUsd} (raw: ${result.onchainPrice})`);
+    console.log(`Verified on-chain set_price (admin tx):       $${onchainUsd} (raw: ${result.onchainPrice})`);
     console.log(`Error: ${result.errorPct.toFixed(4)}% (threshold: <= 0.02%)`);
     console.log("\n=== DAILY USTRY/USDC PRINT-TO-MOVE (FEB 15-21, 2026) ===");
     for (const d of result.daily) {
@@ -60,7 +60,7 @@ if (cmd === "replay") {
         ? ` [-${Math.round(e.secondsBeforeFirstBorrow / 60)}m before 1st borrow]`
         : "";
       const tx = e.txHash ? ` tx=${e.txHash.slice(0, 12)}...` : "";
-      console.log(`  ${e.t}  ${e.kind.padEnd(18)}${lead}${tx}\n    ${e.detail}`);
+      console.log(`  ${e.t}  [${e.visibility.padEnd(13)}] ${e.kind.padEnd(21)}${lead}${tx}\n    ${e.detail}`);
     }
   }
 } else if (cmd === "metric") {
@@ -99,8 +99,9 @@ if (cmd === "replay") {
     console.log(`Status: ${display.status} | Worst grade: ${display.worst}`);
     console.log("");
     for (const r of display.reserves) {
+      const note = r.reason ? ` (${r.reason})` : "";
       console.log(
-        `  ${r.asset.padEnd(7)} cF=${r.cFactor.toFixed(2)} lF=${r.lFactor.toFixed(2)} maxDrain=$${r.maxDrainUsd.toFixed(0).padStart(9)} exploitability=${r.exploitability.toFixed(1).padStart(10)} grade=${r.grade}`
+        `  ${r.asset.padEnd(7)} cF=${r.cFactor.toFixed(2)} lF=${r.lFactor.toFixed(2)} maxDrain=$${r.maxDrainUsd.toFixed(0).padStart(9)} exploitability=${r.exploitability.toFixed(1).padStart(10)} grade=${r.grade}${note}`
       );
     }
     console.log("\nNote: Grades are a heuristic (A-F). Live scan output stays local; do not publish ranked exploitable pools.");

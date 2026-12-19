@@ -24,7 +24,8 @@ describe("CLI --json schema", () => {
     }
     for (const e of parsed.timeline) {
       assert.equal(typeof e.t, "string");
-      assert.ok(["EXTREME_OFFER", "WASH_PRINT", "ORACLE_RECORD_JUMP", "BORROW"].includes(e.kind));
+      assert.ok(["EXTREME_OFFER", "WASH_PRINT", "PREDICTED_RECORD_JUMP", "ON_CHAIN_RECORD", "BORROW"].includes(e.kind));
+      assert.ok(["public_trades", "on_chain"].includes(e.visibility));
       assert.equal(typeof e.detail, "string");
     }
   });
