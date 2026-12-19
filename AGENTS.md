@@ -8,7 +8,7 @@ Thin Ice is a TypeScript / Node.js (>=22.12) CLI and static dashboard with **zer
 npm ci && npm run demo
 ```
 
-Expected runtime: `~1s` after install. Replays the Feb 22, 2026 YieldBlox exploit from pinned fixtures (`fixtures/`), prints the Reflector 300s VWAP reproduction (`$106.737283`, raw `10673728301028137`, `0.0000%` error), the Feb 15-21 daily `print_to_move_10x` table, and the alert timeline.
+Expected runtime: **`~4s`** (measured `3.45s` in a fresh clone). Replays the Feb 22, 2026 YieldBlox exploit from pinned fixtures (`fixtures/`), prints the Reflector 300s VWAP reproduction (`$106.737283`, raw `10673728301028137`, `0.0000%` error), the Feb 15-21 daily `print_to_move_10x` table, and the alert timeline.
 
 ## Tests
 
