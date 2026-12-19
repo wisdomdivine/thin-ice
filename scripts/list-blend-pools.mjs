@@ -15,10 +15,23 @@ const DEPLOYMENTS = [
   { version: "v2", backstop: "CAQQR5SWBXKIGZKPBZDH3KM5GQ5GUTPKB7JAFCINLZBC5WXPJKRG3IM7", factory: "CDSYOAVXFY7SM5S64IZPPPYB4GVGGLMQVFREPSQQEZVIWXX5R23G4QSU" },
   { version: "v2.1", backstop: "CCS4AZ5ORM6VLLPJTJUFRNXWBMHOO3L5WHHRPL2ZMILE35ZDMQFHOQMJ", factory: "CACUXRNBUFV7BFPKUDLVJFQI6H7EHHNSJPOFJSCWJCYUUYMORM6C63AL" },
 ];
-const SEED_POOLS = [
-  "CAJJZSGMMM3PD7N33TAPHGBUGTB43OC73HVIK2L2G6BNGGGYOSSYBXBD",
-  "CCCCIQSDILITHMM7PBSLVDT5MISSY7R26MNZXCX4H7J5JQ5FPIYOGYFS",
-];
+const LOCAL_POOLS_PATH = path.resolve(process.cwd(), ".local-pools.json");
+const SEED_POOLS = (process.env.SEED_POOL_IDS ?? "")
+  .split(",")
+  .map((s) => s.trim())
+  .filter(Boolean);
+if (fs.existsSync(LOCAL_POOLS_PATH)) {
+  try {
+    const existing = JSON.parse(fs.readFileSync(LOCAL_POOLS_PATH, "utf8"));
+    if (Array.isArray(existing)) {
+      for (const e of existing) {
+        if (e && typeof e.id === "string" && e.id.startsWith("C")) SEED_POOLS.push(e.id);
+      }
+    }
+  } catch {
+    // ignore malformed local file
+  }
+}
 
 const server = new rpc.Server(RPC_URL);
 async function tryRead(cid, fn, args = []) {

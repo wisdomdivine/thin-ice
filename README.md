@@ -45,7 +45,7 @@ npm run web                                 # run static dashboard locally (zero
 
 ## Verified On-Chain References (YieldBlox, Feb 2026)
 
-- **Pool:** `CCCCIQSDILITHMM7PBSLVDT5MISSY7R26MNZXCX4H7J5JQ5FPIYOGYFS` (Blend V2)
+- **Pool:** Blend V2 pool (address withheld; pass via local gitignored `.local-pools.json` or CLI arg)
 - **Oracle:** `CALI2BYU2JE6WVRUFYTS6MSBNEHGJ35P4AVCZYF3B6QOE3QKOB2PLE6M` (Reflector Stellar DEX, 14 decimals, 300s, admin `GC2M2UTZ57GSENZBTPMLPB6QSAL2USIPHMXSUCT2I3V24GYWF3EI6RFA`) via aggregator `CD74A3C54EKUVEGUC6WNTUPOTHB624WFKXN3IYTFJGX3EHXDXHCYMXXR` (7 decimals)
 - **Offer tx:** `09e1a9d1197c9bf0af4e87da328c4f2d5eb49b487630aa61991fb5c1c4637cdb` (ledger `61339940`, `2026-02-21T23:38:51Z`)
 - **Reflector `set_price` txs:** `56466ad66cd5c49a251b9f1c7c0cf6b1b2f62d121b58ff856e2b43673b22be51` (`00:15:22Z`, ledger `61340315`, `ts=1771719300000`, `USTRY[13] = 10673728301028137`), `a37492555ca2d6c9803718665dba28b2f72a4236277c8dfcb36bf508880d96b3` (`00:20:27Z`, ledger `61340367`, repeats `10673728301028137`), `1a94a8a3f03bdff595caef764404d3d2b6a1e05c1bd276a82d9d6122eedf37ca` (`00:25:24Z`, ledger `61340418`, corrects to `106129555648952`)

@@ -28,7 +28,7 @@ and full-bucket VWAP accuracy within `0.02%` of the reported on-chain value.
 npm run demo:live                                             # live 24h metrics for XLM, USDC, EURC, USTRY
 npm run thinice -- replay yieldblox --json                    # JSON replay output
 npm run thinice -- metric XLM USDC EURC USTRY --json          # live asset metrics JSON
-npm run thinice -- scan CCCCIQSDILITHMM7PBSLVDT5MISSY7R26MNZXCX4H7J5JQ5FPIYOGYFS
+npm run thinice -- scan <POOL_CONTRACT_ID>
 npm run thinice -- scan <pool-id> --full --json               # include full pool address (keep local!)
 ```
 

@@ -1,6 +1,12 @@
 import { describe, it } from "node:test";
 import assert from "node:assert/strict";
-import { mapPoolStatus, parseAggregatorAssetConfigs, classifyReserveGrade, KNOWN_BLEND_MAINNET_POOLS } from "./index.js";
+import {
+  mapPoolStatus,
+  parseAggregatorAssetConfigs,
+  classifyReserveGrade,
+  KNOWN_BLEND_MAINNET_POOLS,
+  parseLocalPoolsJson,
+} from "./index.js";
 
 describe("Blend config parser", () => {
   it("maps pool status codes to active, on_ice, and frozen", () => {
@@ -20,10 +26,16 @@ describe("Blend config parser", () => {
     assert.deepEqual(parseAggregatorAssetConfigs(undefined), []);
   });
 
-  it("includes both Blend V2 mainnet pools in discovery list", () => {
-    const ids = KNOWN_BLEND_MAINNET_POOLS.map((p) => p.id);
-    assert.ok(ids.includes("CCCCIQSDILITHMM7PBSLVDT5MISSY7R26MNZXCX4H7J5JQ5FPIYOGYFS"));
-    assert.ok(ids.includes("CAJJZSGMMM3PD7N33TAPHGBUGTB43OC73HVIK2L2G6BNGGGYOSSYBXBD"));
+  it("keeps no live pool IDs in source and parses local pools config with synthetic IDs", () => {
+    assert.deepEqual(KNOWN_BLEND_MAINNET_POOLS, []);
+    const synthetic = JSON.stringify([
+      { name: "SynthPoolA", id: "CSYNTHETICPOOL000000000000000000000000000000000000000001", version: "v2" },
+      { name: "SynthPoolB", id: "CSYNTHETICPOOL000000000000000000000000000000000000000002", version: "v2" },
+    ]);
+    const parsed = parseLocalPoolsJson(synthetic);
+    assert.equal(parsed.length, 2);
+    assert.equal(parsed[0].id, "CSYNTHETICPOOL000000000000000000000000000000000000000001");
+    assert.equal(parsed[1].id, "CSYNTHETICPOOL000000000000000000000000000000000000000002");
   });
 
   it("grades only verified Reflector DEX-only reserves and marks others NOT_ASSESSED", () => {

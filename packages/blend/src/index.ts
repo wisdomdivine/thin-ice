@@ -1,3 +1,5 @@
+import fs from "node:fs";
+import path from "node:path";
 import {
   rpc,
   Contract,
@@ -16,12 +18,29 @@ import { fetchLiveAssetStats, KNOWN_ASSETS } from "../../data/src/index.js";
 export const RPC_MAINNET = "https://mainnet.sorobanrpc.com";
 export const BLEND_FACTORY_V2 = "CDSYOAVXFY7SM5S64IZPPPYB4GVGGLMQVFREPSQQEZVIWXX5R23G4QSU";
 export const BLEND_FACTORY_V21 = "CACUXRNBUFV7BFPKUDLVJFQI6H7EHHNSJPOFJSCWJCYUUYMORM6C63AL";
-export const KNOWN_BLEND_MAINNET_POOLS: { name: string; id: string; version: "v1" | "v2" }[] = [
-  { name: "FixedV2", id: "CAJJZSGMMM3PD7N33TAPHGBUGTB43OC73HVIK2L2G6BNGGGYOSSYBXBD", version: "v2" },
-  { name: "YieldBloxV2", id: "CCCCIQSDILITHMM7PBSLVDT5MISSY7R26MNZXCX4H7J5JQ5FPIYOGYFS", version: "v2" },
-  { name: "Fixed (V1)", id: "CDVQVKOY2YSXS2IC7KN6MNASSHPAO7UN2UR2ON4OI2SKMFJNVAMDX6DP", version: "v1" },
-  { name: "YieldBlox (V1)", id: "CBP7NO6F7FRDHSOFQBT2L2UWYIZ2PU76JKVRYAQTG3KZSQLYAOKIF2WB", version: "v1" },
-];
+/**
+ * No live pool identifiers are committed to source control.
+ * Provide local pool IDs via gitignored `.local-pools.json` or pass an explicit list.
+ */
+export type LocalPoolEntry = { name?: string; id: string; version?: "v1" | "v2" };
+export const KNOWN_BLEND_MAINNET_POOLS: LocalPoolEntry[] = [];
+
+export function parseLocalPoolsJson(raw: string): LocalPoolEntry[] {
+  const parsed = JSON.parse(raw);
+  if (!Array.isArray(parsed)) return [];
+  return parsed
+    .filter((x) => x && typeof x.id === "string" && x.id.length > 0)
+    .map((x) => ({
+      name: typeof x.name === "string" ? x.name : x.id.slice(0, 6),
+      id: x.id,
+      version: x.version === "v1" ? "v1" : "v2",
+    }));
+}
+
+export function loadLocalPools(filePath: string = path.resolve(process.cwd(), ".local-pools.json")): LocalPoolEntry[] {
+  if (!fs.existsSync(filePath)) return [];
+  return parseLocalPoolsJson(fs.readFileSync(filePath, "utf8"));
+}
 const DUMMY_SOURCE = "GAAZI4TCR3TY5OJHCTJC2A4QSY6CJWJH5IAJTGKIN2ER7LBNVKOCCWN7";
 
 export function mapPoolStatus(code: number): PoolRisk["status"] {
@@ -74,19 +93,22 @@ export type DiscoveredPool = {
  * Note: Blend's factory contract exposes `is_pool(address)` and deploy events (pruned after ~7d
  * on public RPC), not an enumerable `get_all_pools()` getter.
  */
-export async function discoverBlendPools(rpcUrl: string = RPC_MAINNET): Promise<DiscoveredPool[]> {
+export async function discoverBlendPools(
+  rpcUrl: string = RPC_MAINNET,
+  pools: LocalPoolEntry[] = loadLocalPools()
+): Promise<DiscoveredPool[]> {
   const server = new rpc.Server(rpcUrl);
   const out: DiscoveredPool[] = [];
-  for (const p of KNOWN_BLEND_MAINNET_POOLS) {
+  for (const p of pools) {
     const [inV2, inV21, cfg] = await Promise.all([
       tryRead(server, BLEND_FACTORY_V2, "is_pool", [new Address(p.id).toScVal()]),
       tryRead(server, BLEND_FACTORY_V21, "is_pool", [new Address(p.id).toScVal()]),
       tryRead(server, p.id, "get_config"),
     ]);
     out.push({
-      name: p.name,
+      name: p.name ?? p.id.slice(0, 6),
       id: p.id,
-      version: p.version,
+      version: p.version ?? "v2",
       verifiedInFactoryV2: inV2 === true,
       verifiedInFactoryV21: inV21 === true,
       status: cfg && cfg.status != null ? mapPoolStatus(Number(cfg.status)) : "unreachable",
