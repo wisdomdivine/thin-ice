@@ -130,6 +130,20 @@ Price guards like CrossCheck and Parallax refuse a bad price at read time. Thin 
 
 All three tabs (`Timeline`, `Daily Print-to-Move`, `Grades`) read `web/public/report.json`, generated strictly by `node scripts/generate-web-report.mjs`. `cli.test.ts` asserts `web/public/report.json` replay and dual grades match CLI engine output (`computeExploitability` / `gradeExploitability`). The dashboard uses zero CDN fonts, zero API keys, and **no active pool addresses**.
 
+### Interactive Dashboard (`feat/web-interactive`)
+
+- **Offline (default):**
+  - **Replay Scrubber (`Timeline`):** slider + play/pause (`ArrowLeft`/`ArrowRight`/`Space`), jump buttons to each event, live cursor on the step-after chart, active alerts, time to first borrow, and hedged `On-Ice` note.
+  - **Move-the-Price Simulator (`Simulator`):** preset loads real `00:10` bucket trades (filtering dust by `MIN_VOLUME = 100` stroops) and reproduces `10673728301028137` via `@engine`; includes `print_to_move` calculator (`k=2/10/100`).
+  - **Metric Inspector Drawer:** click any headline number (VWAP, on-chain record, persistence, Feb 21 empty rate, `USTRY` grade) to see formula, inputs, underlying rows, Horizon tx links, and fixture SHA-256.
+  - **Import Viewer (`Load output`):** client-side drag-drop for `thinice` JSON/JSONL with filters and one-click `examples/` samples.
+  - **Threshold Lab (`Threshold lab`):** interactive sliders over pinned data, prominently labeled **in-sample**.
+  - **Share & Export:** URL hash state (`#tab=...&t=...&asset=...`), `JSON`/`CSV`/`MD` exports, and `Copy CLI`.
+- **Optional Live Mode (default off):** toggle inside `Grades` to query Horizon `trade_aggregations` (`7d`, `300s`, request-capped, cached, direct pair only / approximate).
+
+![Thin Ice Scrubber](docs/screenshots/scrubber.png)
+![Thin Ice Simulator](docs/screenshots/simulator.png)
+
 ---
 
 ## Limits

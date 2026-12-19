@@ -37,9 +37,11 @@ const BAD_END = Date.parse("2026-02-22T00:25:24Z") / 1000;
 export function PriceChart({
   points,
   visibility = "all",
+  cursorTsSec,
 }: {
   points: ChartPoint[];
   visibility?: "all" | "public_trades" | "on_chain";
+  cursorTsSec?: number | null;
 }) {
   const [hovered, setHovered] = useState<number | null>(null);
   const showOnchain = visibility === "all" || visibility === "on_chain";
@@ -135,6 +137,20 @@ export function PriceChart({
               height={innerH}
               fill="#EEF2FF"
             />
+          )}
+
+          {cursorTsSec != null && cursorTsSec >= minTs && cursorTsSec <= maxTs && (
+            <g>
+              <line
+                x1={xOfTs(cursorTsSec)}
+                x2={xOfTs(cursorTsSec)}
+                y1={PAD.top - 4}
+                y2={H - PAD.bottom + 4}
+                stroke="#1E2433"
+                strokeWidth="1.5"
+              />
+              <circle cx={xOfTs(cursorTsSec)} cy={PAD.top - 4} r="3" fill="#1E2433" />
+            </g>
           )}
 
           {yTicks.map((t) => (

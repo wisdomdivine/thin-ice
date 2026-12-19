@@ -7,7 +7,11 @@
     "jsx": "react-jsx",
     "strict": true,
     "skipLibCheck": true,
-    "noEmit": true
+    "noEmit": true,
+    "baseUrl": ".",
+    "paths": {
+      "@engine": ["../packages/engine/src/index.ts"]
+    }
   },
   "include": ["src"]
 }

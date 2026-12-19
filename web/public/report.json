@@ -1,7 +1,7 @@
 {
   "meta": {
-    "generatedAt": "2026-12-19T15:32:35.907Z",
-    "gitCommit": "3460f3f",
+    "generatedAt": "2026-12-19T21:31:55.049Z",
+    "gitCommit": "57406cf",
     "manifestSha256": "1406769d51fd16412e7a4d77ab9a6113de6dcb24ce09c272613bc8b787e03875",
     "mode": "snapshot"
   },
@@ -124,51 +124,12 @@
     ]
   },
   "weekSummary": {
-    "window": {
-      "start": "2026-02-15T00:00:00Z",
-      "end": "2026-02-22T01:00:00Z"
-    },
     "totalRecords": 2006,
-    "totalTrades": 1035,
     "activeBucketsCompared": 553,
     "exactMatches": 553,
     "exactMatchRatePct": 100,
-    "within1pct": 553,
     "meanAbsErrPct": 0,
-    "repeatsPreviousPrice": 1453,
-    "repeatRatePct": 72.46882793017456,
     "empiricalPersistenceGte2Pct": 56.78119349005425,
-    "empiricalPersistenceGte3Pct": 39.42133815551537,
-    "repeatRunLengthDistribution": {
-      "1": 239,
-      "2": 96,
-      "3": 54,
-      "4": 36,
-      "5": 32,
-      "6": 20,
-      "7": 12,
-      "8": 14,
-      "9": 6,
-      "10": 3,
-      "11": 4,
-      "12": 4,
-      "13": 3,
-      "14": 3,
-      "15": 4,
-      "16": 2,
-      "17": 6,
-      "18": 6,
-      "19": 1,
-      "20": 2,
-      "23": 1,
-      "26": 1,
-      "27": 1,
-      "31": 1,
-      "33": 1,
-      "35": 1
-    },
-    "sampleMismatches": [],
-    "dustRule": "MIN_VOLUME = 100 stroops (reflector-stellar-connector/src/asset-volumes-accumulator.js:3,26-27)",
     "feb21EmptyPct": 78.5
   },
   "chartPoints": [
@@ -579,5 +540,23 @@
       "grade": "NOT_ASSESSED",
       "reason": "Pool reads Reflector external CEX+DEX oracle; Stellar-on-chain volume does not model global CEX liquidity."
     }
-  }
+  },
+  "samples": [
+    {
+      "name": "listing_report_ustry.md",
+      "url": "./samples/listing_report_ustry.md"
+    },
+    {
+      "name": "metric_xlm_eurc.json",
+      "url": "./samples/metric_xlm_eurc.json"
+    },
+    {
+      "name": "replay.json",
+      "url": "./samples/replay.json"
+    },
+    {
+      "name": "scan_historical_pool.json",
+      "url": "./samples/scan_historical_pool.json"
+    }
+  ]
 }

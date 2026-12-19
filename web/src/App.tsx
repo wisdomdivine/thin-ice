@@ -1,11 +1,18 @@
 import { useEffect, useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
+import { IconCopy, IconDownload } from "@tabler/icons-react";
 import { Header } from "./components/Header";
 import { Tabs } from "./components/Tabs";
 import { FilterSelect } from "./components/FilterSelect";
 import { RowCard } from "./components/RowCard";
 import { FullOverlay } from "./components/FullOverlay";
 import { PriceChart, type ChartPoint } from "./components/PriceChart";
+import { ReplayScrubber } from "./components/ReplayScrubber";
+import { SimulatorPanel, type InspectorData } from "./components/SimulatorPanel";
+import { InspectorDrawer, type InspectionSpec } from "./components/InspectorDrawer";
+import { ImportViewer } from "./components/ImportViewer";
+import { ThresholdLab } from "./components/ThresholdLab";
+import { LiveChecker } from "./components/LiveChecker";
 
 type TimelineEvent = {
   t: string;
@@ -50,6 +57,11 @@ type DailyControlRow = {
   xlm: DailyControlCell | null;
   eurc: DailyControlCell | null;
   pyusd: DailyControlCell | null;
+};
+
+type FullInspectorPayload = InspectorData & {
+  fixtures: Record<string, { file: string; sha256: string }>;
+  incidentRecords: { setPriceTsSec: number; ledger: number; ledgerCloseTime: string; txHash: string; ustryPrice14: string }[];
 };
 
 type ReportData = {
@@ -98,6 +110,7 @@ type ReportData = {
       reason: string;
     };
   };
+  samples: { name: string; url: string }[];
 };
 
 type OverlayState =
@@ -107,8 +120,11 @@ type OverlayState =
 
 const TABS = [
   { id: "timeline", label: "Timeline" },
-  { id: "daily", label: "Daily Print-to-Move" },
+  { id: "daily", label: "Daily" },
   { id: "grades", label: "Grades" },
+  { id: "simulator", label: "Simulator" },
+  { id: "import", label: "Load output" },
+  { id: "lab", label: "Threshold lab" },
 ];
 
 const VISIBILITY_OPTIONS = [
@@ -116,6 +132,8 @@ const VISIBILITY_OPTIONS = [
   { value: "public_trades", label: "Visible from public trades" },
   { value: "on_chain", label: "Visible on-chain" },
 ];
+
+const DEFAULT_CURSOR = Date.parse("2026-02-22T00:15:22Z") / 1000;
 
 function fmtUsd(v: number): string {
   if (v < 1) return `$${v.toFixed(4)}`;
@@ -130,12 +148,41 @@ function formatLead(ev: TimelineEvent): string {
   return `-${Math.round(s / 60)}m before borrow`;
 }
 
+function readHashState(): { tab: string; t: number; asset: string } {
+  const params = new URLSearchParams(window.location.hash.replace(/^#/, ""));
+  const tab = params.get("tab") ?? "timeline";
+  const t = Number(params.get("t") ?? DEFAULT_CURSOR);
+  const asset = params.get("asset") ?? "USTRY";
+  return {
+    tab: TABS.some((x) => x.id === tab) ? tab : "timeline",
+    t: Number.isFinite(t) && t > 1e9 ? t : DEFAULT_CURSOR,
+    asset,
+  };
+}
+
+function downloadFile(name: string, content: string, mime: string) {
+  const blob = new Blob([content], { type: mime });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement("a");
+  a.href = url;
+  a.download = name;
+  a.click();
+  URL.revokeObjectURL(url);
+}
+
 export function App() {
-  const [tab, setTab] = useState("timeline");
+  const initial = readHashState();
+  const [tab, setTab] = useState(initial.tab);
+  const [cursorTs, setCursorTs] = useState(initial.t);
+  const [selectedAsset, setSelectedAsset] = useState(initial.asset);
+  const [playing, setPlaying] = useState(false);
   const [visFilter, setVisFilter] = useState("all");
   const [report, setReport] = useState<ReportData | null>(null);
+  const [inspectorData, setInspectorData] = useState<FullInspectorPayload | null>(null);
+  const [inspectSpec, setInspectSpec] = useState<InspectionSpec | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [overlay, setOverlay] = useState<OverlayState>(null);
+  const [copied, setCopied] = useState(false);
 
   useEffect(() => {
     fetch("./report.json")
@@ -147,6 +194,35 @@ export function App() {
       .catch((e) => setError(String(e)));
   }, []);
 
+  // Lazy-load inspector detail file only when needed (simulator or inspector drawer)
+  const ensureInspectorData = async (): Promise<FullInspectorPayload | null> => {
+    if (inspectorData) return inspectorData;
+    try {
+      const r = await fetch("./data/inspector.json");
+      if (!r.ok) return null;
+      const d = (await r.json()) as FullInspectorPayload;
+      setInspectorData(d);
+      return d;
+    } catch {
+      return null;
+    }
+  };
+
+  useEffect(() => {
+    if (tab === "simulator" && !inspectorData) {
+      void ensureInspectorData();
+    }
+  }, [tab]);
+
+  // Sync URL hash state
+  useEffect(() => {
+    const params = new URLSearchParams();
+    params.set("tab", tab);
+    if (tab === "timeline") params.set("t", String(cursorTs));
+    if (selectedAsset) params.set("asset", selectedAsset);
+    window.history.replaceState(null, "", `#${params.toString()}`);
+  }, [tab, cursorTs, selectedAsset]);
+
   const events = (report?.replay.timeline ?? []).filter(
     (e) => visFilter === "all" || e.visibility === visFilter
   );
@@ -154,32 +230,200 @@ export function App() {
   const predUsd = report ? (Number(report.replay.predictedPrice) / 1e14).toFixed(6) : "-";
   const chainUsd = report ? (Number(report.replay.onchainPrice) / 1e14).toFixed(6) : "-";
 
+  const openMetricInspector = async (kind: "vwap" | "onchain" | "persistence" | "empty" | "grade") => {
+    if (!report) return;
+    const det = await ensureInspectorData();
+    if (kind === "vwap") {
+      setInspectSpec({
+        title: "Predicted 300s VWAP",
+        value: `$${predUsd}`,
+        formula: "quoteVolume * 10^14 / baseVolume (MIN_VOLUME = 100 stroops per side)",
+        inputs: `Bucket [2026-02-22T00:10:00Z, 00:15:00Z), raw=${report.replay.predictedPrice}`,
+        fixtureFile: det?.fixtures.ustryTradesWeek.file ?? "fixtures/ustry_trades_week.json",
+        fixtureSha256: det?.fixtures.ustryTradesWeek.sha256 ?? "",
+        rows: (det?.attackBucketTrades ?? []).map((t) => ({
+          label: t.ledger_close_time,
+          detail: `${t.base_amount} USTRY for ${t.counter_amount} USDC`,
+        })),
+      });
+    } else if (kind === "onchain") {
+      setInspectSpec({
+        title: "On-chain set_price Record",
+        value: `$${chainUsd}`,
+        formula: "Reflector CALI2BY... set_price(ts=1771719300000) USTRY[13] / 10^14",
+        inputs: `Raw integer ${report.replay.onchainPrice} (error vs predicted: ${report.replay.errorPct.toFixed(4)}%)`,
+        fixtureFile: det?.fixtures.reflectorWeek.file ?? "fixtures/reflector_week_2026_02_15.json",
+        fixtureSha256: det?.fixtures.reflectorWeek.sha256 ?? "",
+        rows: (det?.incidentRecords ?? []).map((r) => ({
+          label: `${r.ledgerCloseTime} (ledger ${r.ledger})`,
+          detail: `USTRY[13] = $${(Number(r.ustryPrice14) / 1e14).toFixed(6)}`,
+          txHash: r.txHash,
+        })),
+      });
+    } else if (kind === "persistence") {
+      setInspectSpec({
+        title: "Empirical Persistence (N >= 2)",
+        value: `${report.weekSummary.empiricalPersistenceGte2Pct.toFixed(1)}%`,
+        formula: "Count of active buckets followed by >=1 repeated record / total active buckets",
+        inputs: `${report.weekSummary.totalRecords} total records, ${report.weekSummary.activeBucketsCompared} active buckets (Feb 15-22)`,
+        fixtureFile: det?.fixtures.reflectorWeek.file ?? "fixtures/reflector_week_2026_02_15.json",
+        fixtureSha256: det?.fixtures.reflectorWeek.sha256 ?? "",
+        note: "Measured directly from on-chain repeats; empty-bucket carry-forward mechanism was not found in reflector-node master source.",
+      });
+    } else if (kind === "empty") {
+      setInspectSpec({
+        title: "Feb 21 Empty-Bucket Rate",
+        value: `${report.weekSummary.feb21EmptyPct.toFixed(1)}%`,
+        formula: "(288 - active_300s_buckets) / 288 * 100",
+        inputs: "2026-02-21T00:00:00Z to 2026-02-22T00:00:00Z (USTRY/USDC)",
+        fixtureFile: det?.fixtures.ustryTradesWeek.file ?? "fixtures/ustry_trades_week.json",
+        fixtureSha256: det?.fixtures.ustryTradesWeek.sha256 ?? "",
+      });
+    } else {
+      const h = report.gradesMeta.historicalYieldBlox;
+      setInspectSpec({
+        title: "Historical YieldBlox Grade",
+        value: `${h.grade} (ratio ${h.ratio.toLocaleString("en-US")})`,
+        formula: "exploitability = exposureUsd / max(p50_print_to_move_10x, 1)",
+        inputs: `exposureUsd=$${h.exposureUsd.toLocaleString("en-US")}, k=2 $${h.printToMove.k2.toFixed(4)}, k=10 $${h.printToMove.k10.toFixed(4)}, k=100 $${h.printToMove.k100.toFixed(2)}`,
+        fixtureFile: det?.fixtures.ustryTradesWeek.file ?? "fixtures/ustry_trades_week.json",
+        fixtureSha256: det?.fixtures.ustryTradesWeek.sha256 ?? "",
+        note: "Heuristic grading band; k=10 is a fixed stress multiple and grades are relative to the exposure basis.",
+      });
+    }
+  };
+
+  const cliCommand =
+    tab === "grades"
+      ? `npm run thinice -- metric ${selectedAsset}`
+      : tab === "simulator"
+      ? "npm run thinice -- replay yieldblox --json"
+      : "npm run thinice -- replay yieldblox";
+
+  const handleCopyCli = async () => {
+    try {
+      await navigator.clipboard.writeText(cliCommand);
+      setCopied(true);
+      window.setTimeout(() => setCopied(false), 1500);
+    } catch {
+      // clipboard blocked
+    }
+  };
+
+  const handleExportJson = () => {
+    if (!report) return;
+    downloadFile("thin-ice-report.json", JSON.stringify(report, null, 2), "application/json");
+  };
+
+  const handleExportCsv = () => {
+    if (!report) return;
+    const header = "date,ustry_p50_10x,ustry_active,xlm_p50_10x,xlm_active,eurc_p50_10x,eurc_active,pyusd_p50_10x,pyusd_active";
+    const rows = report.dailyControls.map(
+      (c) =>
+        `${c.date},${c.ustry.p50Print10x},${c.ustry.activeBuckets},${c.xlm?.p50Print10x ?? ""},${c.xlm?.activeBuckets ?? ""},${c.eurc?.p50Print10x ?? ""},${c.eurc?.activeBuckets ?? ""},${c.pyusd?.p50Print10x ?? ""},${c.pyusd?.activeBuckets ?? ""}`
+    );
+    downloadFile("thin-ice-daily-controls.csv", [header, ...rows].join("\n") + "\n", "text/csv");
+  };
+
+  const handleExportMarkdown = () => {
+    if (!report) return;
+    const h = report.gradesMeta.historicalYieldBlox;
+    const md = `# Thin Ice Summary (heuristic)\n\n- Predicted VWAP: $${predUsd}\n- On-chain set_price: $${chainUsd}\n- Error: ${report.replay.errorPct.toFixed(4)}%\n- YieldBlox Feb 21 grade: ${h.grade} (heuristic, not a safety rating)\n- p50 print_to_move: k=2 $${h.printToMove.k2.toFixed(4)}, k=10 $${h.printToMove.k10.toFixed(4)}, k=100 $${h.printToMove.k100.toFixed(2)}\n`;
+    downloadFile("thin-ice-summary.md", md, "text/markdown");
+  };
+
   return (
     <div id="top" data-ready={report ? "true" : "false"} className="flex min-h-screen flex-col bg-white text-[#1E2433]">
       <Header />
 
-      <main className="mx-auto w-full max-w-5xl flex-1 px-6 py-12 md:px-10 md:py-16">
+      <main className="mx-auto w-full max-w-5xl flex-1 px-4 py-10 sm:px-6 md:px-10 md:py-14">
         <motion.div
           initial={{ opacity: 0, y: 10 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ duration: 0.28, ease: "easeOut" }}
-          className="mb-10"
+          className="mb-8 flex flex-col gap-4 md:flex-row md:items-start md:justify-between"
         >
-          <h1 className="text-[28px] font-semibold tracking-tight text-[#1E2433]">
-            YieldBlox Replay
-          </h1>
-          <p className="mt-2 max-w-3xl text-[14.5px] font-normal leading-relaxed text-[#6B7280]">
-            Predicted Reflector 300s VWAP: <span className="font-medium text-[#4F46E5]">${predUsd}</span>
-            {" · "}On-chain set_price: <span className="font-medium text-[#0D9488]">${chainUsd}</span>
-            {report ? ` · Error: ${report.replay.errorPct.toFixed(4)}%` : ""}
-            {report
-              ? ` · USTRY, Feb 15-22 measured: ${report.weekSummary.empiricalPersistenceGte2Pct.toFixed(1)}% · Feb 21 empty rate: ${report.weekSummary.feb21EmptyPct.toFixed(1)}%`
-              : ""}
-          </p>
+          <div>
+            <h1 className="text-[28px] font-semibold tracking-tight text-[#1E2433]">YieldBlox Replay</h1>
+            <p className="mt-2 max-w-3xl text-[14px] font-normal leading-relaxed text-[#6B7280]">
+              Predicted 300s VWAP:{" "}
+              <button
+                type="button"
+                onClick={() => void openMetricInspector("vwap")}
+                className="cursor-pointer font-medium text-[#4F46E5] underline-offset-2 hover:underline"
+              >
+                ${predUsd}
+              </button>
+              {" · "}On-chain set_price:{" "}
+              <button
+                type="button"
+                onClick={() => void openMetricInspector("onchain")}
+                className="cursor-pointer font-medium text-[#0D9488] underline-offset-2 hover:underline"
+              >
+                ${chainUsd}
+              </button>
+              {report ? ` · Error: ${report.replay.errorPct.toFixed(4)}%` : ""}
+              {report && (
+                <>
+                  {" · "}
+                  <button
+                    type="button"
+                    onClick={() => void openMetricInspector("persistence")}
+                    className="cursor-pointer underline-offset-2 hover:underline"
+                  >
+                    USTRY, Feb 15-22 measured: {report.weekSummary.empiricalPersistenceGte2Pct.toFixed(1)}%
+                  </button>
+                  {" · "}
+                  <button
+                    type="button"
+                    onClick={() => void openMetricInspector("empty")}
+                    className="cursor-pointer underline-offset-2 hover:underline"
+                  >
+                    Feb 21 empty rate: {report.weekSummary.feb21EmptyPct.toFixed(1)}%
+                  </button>
+                </>
+              )}
+            </p>
+          </div>
+
+          <div className="flex shrink-0 flex-wrap items-center gap-2 whitespace-nowrap text-[12px]">
+            <button
+              type="button"
+              onClick={() => void handleCopyCli()}
+              className="flex cursor-pointer items-center gap-1.5 rounded-lg border border-[#ECEEF2] px-2.5 py-1.5 text-[#374151] hover:border-[#4F46E5] hover:text-[#4F46E5]"
+            >
+              <IconCopy size={13} stroke={1.75} />
+              {copied ? "Copied" : "Copy CLI"}
+            </button>
+            <button
+              type="button"
+              onClick={handleExportJson}
+              className="flex cursor-pointer items-center gap-1.5 rounded-lg border border-[#ECEEF2] px-2.5 py-1.5 text-[#374151] hover:border-[#4F46E5] hover:text-[#4F46E5]"
+            >
+              <IconDownload size={13} stroke={1.75} />
+              JSON
+            </button>
+            <button
+              type="button"
+              onClick={handleExportCsv}
+              className="cursor-pointer rounded-lg border border-[#ECEEF2] px-2.5 py-1.5 text-[#374151] hover:border-[#4F46E5] hover:text-[#4F46E5]"
+            >
+              CSV
+            </button>
+            <button
+              type="button"
+              onClick={handleExportMarkdown}
+              className="cursor-pointer rounded-lg border border-[#ECEEF2] px-2.5 py-1.5 text-[#374151] hover:border-[#4F46E5] hover:text-[#4F46E5]"
+            >
+              MD
+            </button>
+          </div>
         </motion.div>
 
         <div className="mb-8 flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
-          <Tabs items={TABS} active={tab} onChange={setTab} />
+          <div className="overflow-x-auto">
+            <Tabs items={TABS} active={tab} onChange={setTab} />
+          </div>
           {tab === "timeline" && (
             <FilterSelect
               label="Filter events by visibility"
@@ -208,6 +452,16 @@ export function App() {
               <PriceChart
                 points={report.chartPoints}
                 visibility={visFilter as "all" | "public_trades" | "on_chain"}
+                cursorTsSec={cursorTs}
+              />
+
+              <ReplayScrubber
+                points={report.chartPoints}
+                events={report.replay.timeline}
+                cursorTs={cursorTs}
+                setCursorTs={setCursorTs}
+                playing={playing}
+                setPlaying={setPlaying}
               />
 
               <div className="mb-5 flex flex-wrap items-center gap-6 text-[13px] text-[#6B7280]">
@@ -264,7 +518,7 @@ export function App() {
                     {report.dailyControls.map((c) => (
                       <tr key={c.date}>
                         <td className="px-4 py-3 font-medium text-[#1E2433]">{c.date}</td>
-                        <td className="px-4 py-3 text-[#4F46E5] font-medium">
+                        <td className="px-4 py-3 font-medium text-[#4F46E5]">
                           {fmtUsd(c.ustry.p50Print10x)} <span className="font-normal text-[#6B7280]">({c.ustry.activeBuckets}/288)</span>
                         </td>
                         <td className="px-4 py-3 text-[#374151]">
@@ -300,18 +554,22 @@ export function App() {
                 Grades are a heuristic generated by the same engine code path as the CLI and depend on the exposure basis. Real basis: ${report.gradesMeta.refExposureUsd.toLocaleString("en-US")}. Hypothetical stress basis: ${report.gradesMeta.hypotheticalExposureUsd.toLocaleString("en-US")} (HYPOTHETICAL).
               </p>
 
-              <div className="rounded-xl border border-[#ECEEF2] bg-white px-5 py-4 flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
+              <button
+                type="button"
+                onClick={() => void openMetricInspector("grade")}
+                className="flex w-full cursor-pointer flex-col gap-2 rounded-xl border border-[#ECEEF2] bg-white px-5 py-4 text-left transition-colors hover:border-[#4F46E5] sm:flex-row sm:items-center sm:justify-between"
+              >
                 <div>
                   <div className="text-[15px] font-medium text-[#1E2433]">{report.gradesMeta.historicalYieldBlox.asset}</div>
                   <div className="mt-0.5 text-[13.5px] text-[#6B7280]">
                     p50 print_to_move: k=2 {fmtUsd(report.gradesMeta.historicalYieldBlox.printToMove.k2)} · k=10 {fmtUsd(report.gradesMeta.historicalYieldBlox.printToMove.k10)} · k=100 {fmtUsd(report.gradesMeta.historicalYieldBlox.printToMove.k100)}
                   </div>
                   <div className="mt-0.5 text-[12.5px] text-[#6B7280]">
-                    Exposure basis: ${report.gradesMeta.historicalYieldBlox.exposureUsd.toLocaleString("en-US")} (historical drain)
+                    Exposure basis: ${report.gradesMeta.historicalYieldBlox.exposureUsd.toLocaleString("en-US")} (historical drain) · click to inspect
                   </div>
                 </div>
                 <div className="text-[15px] font-semibold text-[#4F46E5]">{report.gradesMeta.historicalYieldBlox.grade}</div>
-              </div>
+              </button>
 
               <div className="overflow-x-auto rounded-xl border border-[#ECEEF2] bg-white">
                 <table className="w-full text-left text-[13.5px]">
@@ -324,9 +582,13 @@ export function App() {
                   </thead>
                   <tbody className="divide-y divide-[#ECEEF2]">
                     {report.dualGrades.map((g) => (
-                      <tr key={g.asset}>
-                        <td className="px-5 py-3.5 font-medium text-[#1E2433] align-top">{g.asset}</td>
-                        <td className="px-5 py-3.5 text-[#374151] align-top">
+                      <tr
+                        key={g.asset}
+                        onClick={() => setSelectedAsset(g.asset)}
+                        className={`cursor-pointer transition-colors hover:bg-[#F9FAFB] ${selectedAsset === g.asset ? "bg-[#F9FAFB]" : ""}`}
+                      >
+                        <td className="px-5 py-3.5 align-top font-medium text-[#1E2433]">{g.asset}</td>
+                        <td className="px-5 py-3.5 align-top text-[#374151]">
                           <div>
                             <span className="font-medium text-[#0D9488]">{g.sdexOnly.realExposure.grade}</span> /{" "}
                             <span className="font-medium text-[#4F46E5]">{g.sdexOnly.hypothetical10m.grade}</span> (HYPOTHETICAL)
@@ -335,7 +597,7 @@ export function App() {
                             k=2 {fmtUsd(g.sdexOnly.printToMove.k2)} · k=10 {fmtUsd(g.sdexOnly.printToMove.k10)} · k=100 {fmtUsd(g.sdexOnly.printToMove.k100)}
                           </div>
                         </td>
-                        <td className="px-5 py-3.5 text-[#374151] align-top">
+                        <td className="px-5 py-3.5 align-top text-[#374151]">
                           <div>
                             <span className="font-medium text-[#0D9488]">{g.withCrossAndAqua.realExposure.grade}</span> /{" "}
                             <span className="font-medium text-[#4F46E5]">{g.withCrossAndAqua.hypothetical10m.grade}</span> (HYPOTHETICAL)
@@ -351,88 +613,108 @@ export function App() {
               </div>
 
               <p className="text-[12.5px] leading-relaxed text-[#6B7280]">
-                Limits: k=10 is a fixed stress multiple. The multiple an attacker really needs depends on collateral factor and capital, and grades are relative to the exposure basis and are not safety ratings.
+                Limits: k=10 is a fixed stress multiple. The multiple an attacker really needs depends on collateral factor and capital, and grades are relative to the exposure basis and are not ratings of risk-free status.
               </p>
 
-              <div className="rounded-xl border border-[#ECEEF2] bg-white px-5 py-4 flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
+              <div className="flex flex-col gap-2 rounded-xl border border-[#ECEEF2] bg-white px-5 py-4 sm:flex-row sm:items-center sm:justify-between">
                 <div>
                   <div className="text-[15px] font-medium text-[#1E2433]">{report.gradesMeta.notAssessedExample.label}</div>
                   <div className="mt-0.5 text-[13.5px] text-[#6B7280]">{report.gradesMeta.notAssessedExample.reason}</div>
                 </div>
                 <div className="text-[13.5px] font-medium text-[#6B7280]">{report.gradesMeta.notAssessedExample.grade}</div>
               </div>
+
+              <LiveChecker />
+            </motion.section>
+          )}
+
+          {tab === "simulator" && (
+            <motion.section
+              key="simulator"
+              initial={{ opacity: 0, y: 6 }}
+              animate={{ opacity: 1, y: 0 }}
+              exit={{ opacity: 0, y: -4 }}
+              transition={{ duration: 0.18 }}
+            >
+              <SimulatorPanel data={inspectorData} />
+            </motion.section>
+          )}
+
+          {tab === "import" && report && (
+            <motion.section
+              key="import"
+              initial={{ opacity: 0, y: 6 }}
+              animate={{ opacity: 1, y: 0 }}
+              exit={{ opacity: 0, y: -4 }}
+              transition={{ duration: 0.18 }}
+            >
+              <ImportViewer samples={report.samples ?? []} />
+            </motion.section>
+          )}
+
+          {tab === "lab" && (
+            <motion.section
+              key="lab"
+              initial={{ opacity: 0, y: 6 }}
+              animate={{ opacity: 1, y: 0 }}
+              exit={{ opacity: 0, y: -4 }}
+              transition={{ duration: 0.18 }}
+            >
+              <ThresholdLab />
             </motion.section>
           )}
         </AnimatePresence>
       </main>
 
       <footer className="border-t border-[#ECEEF2] bg-white">
-        <div className="mx-auto flex max-w-5xl flex-wrap items-center justify-between gap-4 px-6 py-5 text-[12.5px] text-[#6B7280] md:px-10">
+        <div className="mx-auto flex max-w-5xl flex-wrap items-center justify-between gap-4 px-4 py-5 text-[12.5px] text-[#6B7280] sm:px-6 md:px-10">
           <span>
-            Mode: {report?.meta.mode ?? "snapshot"}
-            {report ? ` · Generated from: ${report.meta.gitCommit}` : ""}
+            Mode: {report?.meta.mode ?? "snapshot"} · Generated from: {report?.meta.gitCommit ?? "-"}
           </span>
           <span>
-            {report ? `Fixtures MANIFEST: ${report.meta.manifestSha256.slice(0, 12)} · Generated ${report.meta.generatedAt}` : "Loading report metadata"}
+            Fixtures MANIFEST: {report ? report.meta.manifestSha256.slice(0, 12) : "-"} · Generated{" "}
+            {report?.meta.generatedAt ?? "-"}
           </span>
         </div>
       </footer>
 
       <FullOverlay
         open={overlay !== null}
-        title={overlay?.kind === "event" ? overlay.data.kind : overlay?.kind === "daily" ? overlay.data.date : ""}
+        title={overlay?.kind === "event" ? overlay.data.kind : overlay?.data.date ?? ""}
         onClose={() => setOverlay(null)}
       >
         {overlay?.kind === "event" && (
-          <div className="space-y-6 text-[15px] leading-relaxed text-[#374151]">
-            <div>
-              <div className="text-[13px] font-medium text-[#6B7280]">Timestamp (UTC)</div>
-              <div className="mt-1 font-medium text-[#1E2433]">{overlay.data.t}</div>
-            </div>
-            <div>
-              <div className="text-[13px] font-medium text-[#6B7280]">Source visibility</div>
-              <div className="mt-1 font-medium text-[#4F46E5]">
-                {overlay.data.visibility === "on_chain" ? "Visible on-chain" : "Visible from public trades"}
-              </div>
-            </div>
-            <div>
-              <div className="text-[13px] font-medium text-[#6B7280]">Detail</div>
-              <div className="mt-1">{overlay.data.detail}</div>
-            </div>
+          <div className="space-y-4 text-[14.5px] leading-relaxed text-[#6B7280]">
+            <p className="text-[#1E2433]">{overlay.data.detail}</p>
+            <p>Timestamp: {overlay.data.t}</p>
+            <p>Source: {overlay.data.visibility === "on_chain" ? "Visible on-chain" : "Visible from public trades"}</p>
             {overlay.data.txHash && (
-              <div>
-                <div className="text-[13px] font-medium text-[#6B7280]">Transaction Hash</div>
+              <p>
+                Transaction:{" "}
                 <a
                   href={`https://horizon.stellar.org/transactions/${overlay.data.txHash}`}
                   target="_blank"
                   rel="noreferrer"
-                  className="mt-1 block break-all rounded-lg border border-[#ECEEF2] bg-[#F9FAFB] px-3.5 py-2.5 text-[13px] text-[#4F46E5] hover:underline"
+                  className="break-all font-mono text-[13px] text-[#4F46E5] hover:underline"
                 >
                   {overlay.data.txHash}
                 </a>
-              </div>
+              </p>
             )}
           </div>
         )}
-
         {overlay?.kind === "daily" && (
-          <div className="space-y-6 text-[15px] leading-relaxed text-[#374151]">
-            <div>
-              <div className="text-[13px] font-medium text-[#6B7280]">Daily SDEX Volume</div>
-              <div className="mt-1 text-[22px] font-semibold text-[#1E2433]">${overlay.data.usdVolume.toFixed(2)}</div>
-            </div>
-            <div>
-              <div className="text-[13px] font-medium text-[#6B7280]">Median 10x wash-print notional</div>
-              <div className="mt-1 text-[22px] font-semibold text-[#4F46E5]">${overlay.data.p50Print10x.toFixed(4)}</div>
-            </div>
-            <div>
-              <div className="text-[13px] font-medium text-[#6B7280]">Active 300s buckets under $1,000 for 10x move</div>
-              <div className="mt-1 font-medium text-[#1E2433]">{overlay.data.pctBucketsUnder1k.toFixed(1)}%</div>
-            </div>
+          <div className="space-y-3 text-[14.5px] text-[#6B7280]">
+            <p>Daily volume: ${overlay.data.usdVolume.toFixed(2)}</p>
+            <p>Median 10x print-to-move: ${overlay.data.p50Print10x.toFixed(4)}</p>
+            <p>Active 300s buckets movable 10x under $1,000: {overlay.data.pctBucketsUnder1k.toFixed(1)}%</p>
           </div>
         )}
       </FullOverlay>
+
+      <InspectorDrawer spec={inspectSpec} onClose={() => setInspectSpec(null)} />
     </div>
   );
 }
+
 export default App;
