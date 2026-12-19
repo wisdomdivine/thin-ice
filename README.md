@@ -71,12 +71,16 @@ node scripts/generate-web-report.mjs
 
 ## Limits
 
-- **Exact vs approximate reproduction:** Exact 14-decimal reproduction (**`553/553`**, `0` misses) holds for **SDEX-only `USTRY/USDC` (Feb 15-22, 2026)**. In the **Dec 14, 2026 decisive test** (`288/288` `v2 PriceUpdate { mask, prices }` records, **no Horizon page cap**, plus `41,447` pinned Aqua/SushiSwap V3 events in `fixtures/amm_events_2026_12_14_19.json`, see `docs/decisive_test_dec14_results.json`), `XLM` reached full coverage (`40,061` trades, `201` pages, `287/288` active buckets), and all 4 assets remained **approximate** (`0` exact 14-decimal matches):
-  - `XLM` (`idx=7`): SDEX+Classic `p50` err `0.0624%`, +Aqua/Sushi trades `0.0740%`, +Aqua const-prod reserves **`0.0514%`**
-  - `EURC` (`idx=9`): SDEX+Classic `p50` err `0.1240%`, +Aqua/Sushi trades `0.1240%`, +Aqua const-prod reserves **`0.1200%`**
-  - `PYUSD` (`idx=50`): SDEX+Classic **`0.0098%`** (`190/288`), +Aqua/Sushi trades `0.0106%` (`195/288`), +Aqua const-prod reserves `0.0098%`
-  - `USTRY` (`idx=13`): SDEX+Classic `0.1736%` (`178/288`), +Aqua/Sushi trades `0.1738%` (`192/288`), +Aqua const-prod reserves **`0.1730%`**
-  What remains unmodeled (`reflector-stellar-connector/src/pools/index.js:18-22`, `pools-data-aggregator.js`): (1) **concentrated/stableswap** pool instance reserve snapshots every 300s (we only have event deltas, not baseline ledger snapshots), (2) periods with no `update_reserves` event still weighted by standing reserves, and (3) **cross-asset routing** (`asset/XLM` converted via `XLM/USDC`). Live grades are **volume-based estimates**, not oracle replicas.
+- **Exact vs approximate reproduction:** Exact 14-decimal reproduction (**`553/553`**, `0` misses) holds **only** for **SDEX-only `USTRY/USDC` (Feb 15-22, 2026)**. In the **Dec 14, 2026 decisive test** (`288/288` `v2 PriceUpdate { mask, prices }` records, **no Horizon page cap**, plus `41,447` pinned Aqua/SushiSwap V3 events in `fixtures/amm_events_2026_12_14_19.json`, see `docs/decisive_test_dec14_results.json`), all 4 assets had **`0` exact 14-decimal matches**:
+
+  | Asset (idx) | Trades (pages) | Model A: SDEX+Classic (`p50` / `p95` / `max`) | Model B: +Aqua/Sushi trades (`p50` / `p95` / `max`) | Model C: +Aqua const-prod reserves (`p50` / `p95` / `max`) | Exact |
+  | --- | --- | --- | --- | --- | --- |
+  | `XLM` (`7`) | `40,061` (`201`) | `287/288` (`0.0624%` / `0.1704%` / `0.2461%`) | `287/288` (`0.0740%` / `0.1640%` / `0.2453%`) | `287/288` (`0.0514%` / `0.1470%` / `0.5378%`) | `0/287` |
+  | `EURC` (`9`) | `4,882` (`25`) | `283/288` (`0.1240%` / `0.3663%` / `0.4791%`) | `283/288` (`0.1240%` / `0.3663%` / `0.4791%`) | `283/288` (`0.1200%` / `0.3663%` / `0.4791%`) | `0/283` |
+  | `PYUSD` (`50`) | `2,232` (`12`) | `190/288` (`0.0098%` / `0.0889%` / `0.0935%`) | `195/288` (`0.0106%` / `0.0890%` / `0.1108%`) | `190/288` (`0.0098%` / `0.0889%` / `0.0935%`) | `0/190` |
+  | `USTRY` (`13`) | `894` (`5`) | `178/288` (`0.1736%` / `0.2360%` / `0.2719%`) | `192/288` (`0.1738%` / `0.3007%` / `0.3010%`) | `192/288` (`0.1730%` / `0.2261%` / `0.2719%`) | `0/178` |
+
+  **Unconfirmed hypothesis for the remaining gap:** Based on `reflector-stellar-connector/src/pools/index.js:18-22` and `pools-data-aggregator.js`, we hypothesize the residual comes from (1) **concentrated/stableswap** pool instance reserve snapshots every 300s (we only have event deltas, not baseline ledger snapshots), (2) standing reserves weighted in quiet buckets, and (3) **cross-asset routing** (`asset/XLM` converted via `XLM/USDC`). See [docs/QUESTIONS_FOR_REFLECTOR.md](docs/QUESTIONS_FOR_REFLECTOR.md). Live grades are **volume-based estimates**, not oracle replicas.
 - **Recorder stop date & local option:** `.github/workflows/record-orderbook.yml` runs every 15 minutes until `2026-12-28` (`orderbook-log` branch, first commit `8c80c2a`). Observed scheduled (non-dispatch) runs so far: **`0`** (only manual `workflow_dispatch` run `50472094401`). To run locally via `launchd`:
   ```bash
   cp scripts/com.thinice.orderbook.plist ~/Library/LaunchAgents/
