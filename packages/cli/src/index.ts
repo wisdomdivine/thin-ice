@@ -1,7 +1,8 @@
 #!/usr/bin/env node
 import { loadYieldBloxFixtures, fetchLiveAssetStats } from "../../data/src/index.js";
-import { replayYieldBlox } from "../../engine/src/index.js";
+import { ATTACK_OFFER_TX, FIRST_BORROW_TIME, replayYieldBlox } from "../../engine/src/index.js";
 import { scanBlendPool } from "../../blend/src/index.js";
+import { emitWatchEvent, evaluateWatchSnapshot, pollHorizonOnce } from "./watch.js";
 
 function usage(): void {
   console.log(`Thin Ice - Oracle-manipulation risk radar for Stellar lending pools (read-only)
@@ -10,7 +11,15 @@ Usage:
   thinice replay yieldblox [--json]
   thinice metric <ASSET...> [--json]
   thinice scan <POOL_CONTRACT_ID> [--full] [--json]
+  thinice watch <CODE:ISSUER> [--webhook <URL>] [--once] [--interval <sec>]
+  thinice watch --replay [--webhook <URL>]
 `);
+}
+
+function getFlagValue(argv: string[], name: string): string | undefined {
+  const i = argv.indexOf(name);
+  if (i >= 0 && i + 1 < argv.length) return argv[i + 1];
+  return undefined;
 }
 
 function redactPool(id: string, full: boolean): string {
@@ -21,7 +30,16 @@ function redactPool(id: string, full: boolean): string {
 const args = process.argv.slice(2);
 const asJson = args.includes("--json");
 const fullFlag = args.includes("--full");
-const positional = args.filter((a) => !a.startsWith("--"));
+const replayFlag = args.includes("--replay");
+const onceFlag = args.includes("--once");
+const webhookUrl = getFlagValue(args, "--webhook");
+const intervalSec = Number(getFlagValue(args, "--interval") ?? "60");
+const skipIdx = new Set<number>();
+for (const name of ["--webhook", "--interval"]) {
+  const i = args.indexOf(name);
+  if (i >= 0 && i + 1 < args.length) skipIdx.add(i + 1);
+}
+const positional = args.filter((a, i) => !a.startsWith("--") && !skipIdx.has(i));
 
 const cmd = positional[0];
 
@@ -105,6 +123,38 @@ if (cmd === "replay") {
       );
     }
     console.log("\nNote: Grades are a heuristic (A-F). Live scan output stays local; do not publish ranked exploitable pools.");
+  }
+} else if (cmd === "watch") {
+  if (replayFlag) {
+    const { trades } = loadYieldBloxFixtures();
+    const preBorrow = trades.filter((t) => t.ledger_close_time < FIRST_BORROW_TIME);
+    const events = evaluateWatchSnapshot({
+      asset: "USTRY/USDC",
+      referencePrice: 1.0574,
+      offers: [{ id: ATTACK_OFFER_TX, price: 106.7372828, lastModifiedTime: "2026-02-21T23:38:51Z" }],
+      trades: preBorrow,
+      nowMs: Date.parse("2026-02-22T00:15:00Z"),
+    });
+    for (const ev of events) {
+      await emitWatchEvent(ev, webhookUrl);
+    }
+  } else {
+    const spec = positional[1];
+    if (!spec) {
+      console.error("Specify <CODE:ISSUER> or --replay");
+      process.exit(1);
+    }
+    const seen = new Set<string>();
+    const pollMs = Math.max(5, Number.isFinite(intervalSec) ? intervalSec : 60) * 1000;
+    await pollHorizonOnce(spec, seen, webhookUrl);
+    if (!onceFlag) {
+      for (;;) {
+        await new Promise((r) => setTimeout(r, pollMs));
+        await pollHorizonOnce(spec, seen, webhookUrl).catch((err) => {
+          process.stderr.write(`watch poll error: ${String(err)}\n`);
+        });
+      }
+    }
   }
 } else {
   console.error(`Unknown command '${cmd}'.`);
