@@ -83,7 +83,7 @@ node scripts/generate-web-report.mjs
 - **Active Blend V2 pool discovery:** DefiLlama reports **`$99.1M` TVL** on `Blend Pools V2`, while `backstopV2.reward_zone()` returns `[]` and `factoryV2` lacks `get_all_pools()`. `thinice scan <POOL_ID>` is **address-based**.
 - **AMM scope:** Live `metric` and `scan` combine Horizon SDEX + Classic LPs, cross-pair `asset/XLM` 300s volume, and Aqua AMM **24h average** volume spread uniformly across buckets. Sushi Soroban swaps are not yet indexed.
 - **`EXTREME_OFFER_NEW` holdout:** No historical order-book holdout exists yet. Snapshots run every 15 minutes on the separate `orderbook-log` branch (`.github/workflows/record-orderbook.yml`).
-- **Heuristic labels:** Letter grades (`A–F`) depend on the exposure basis shown on each row; non-DEX-only oracles return `NOT_ASSESSED`.
+- **Heuristic labels:** Letter grades (`A-F`) depend on the exposure basis shown on each row; non-DEX-only oracles return `NOT_ASSESSED`. `k=10` is a fixed stress multiple; the multiple an attacker really needs depends on collateral factor and capital, and grades are relative to the exposure basis and are not safety ratings.
 - **Disclosure:** Per [SECURITY.md](SECURITY.md), this repo never publishes a ranked list of exploitable live pools.
 
 ## License

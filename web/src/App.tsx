@@ -24,16 +24,19 @@ type DailyRow = {
 };
 
 type EvalPair = { ratio: number; grade: "A" | "B" | "C" | "D" | "F" };
+type PrintTriplet = { k2: number; k10: number; k100: number };
 type DualGradeRow = {
   asset: string;
   sdexOnly: {
     p50Print10x: number;
+    printToMove: PrintTriplet;
     pctEmptyBuckets: number;
     realExposure: EvalPair;
     hypothetical10m: EvalPair;
   };
   withCrossAndAqua: {
     p50Print10x: number;
+    printToMove: PrintTriplet;
     pctEmptyBuckets: number;
     realExposure: EvalPair;
     hypothetical10m: EvalPair;
@@ -72,6 +75,7 @@ type ReportData = {
     historicalYieldBlox: {
       asset: string;
       p50Print10x: number;
+      printToMove: PrintTriplet;
       exposureUsd: number;
       ratio: number;
       grade: string;
@@ -102,6 +106,11 @@ const VISIBILITY_OPTIONS = [
   { value: "public_trades", label: "Visible from public trades" },
   { value: "on_chain", label: "Visible on-chain" },
 ];
+
+function fmtUsd(v: number): string {
+  if (v < 1) return `$${v.toFixed(4)}`;
+  return `$${v.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+}
 
 function formatLead(ev: TimelineEvent): string {
   const s = ev.secondsBeforeFirstBorrow;
@@ -259,7 +268,10 @@ export function App() {
                 <div>
                   <div className="text-[15px] font-medium text-[#1E2433]">{report.gradesMeta.historicalYieldBlox.asset}</div>
                   <div className="mt-0.5 text-[13.5px] text-[#6B7280]">
-                    p50 10x print: ${report.gradesMeta.historicalYieldBlox.p50Print10x.toFixed(4)} · Exposure basis: ${report.gradesMeta.historicalYieldBlox.exposureUsd.toLocaleString("en-US")} (historical drain)
+                    p50 print_to_move: k=2 {fmtUsd(report.gradesMeta.historicalYieldBlox.printToMove.k2)} · k=10 {fmtUsd(report.gradesMeta.historicalYieldBlox.printToMove.k10)} · k=100 {fmtUsd(report.gradesMeta.historicalYieldBlox.printToMove.k100)}
+                  </div>
+                  <div className="mt-0.5 text-[12.5px] text-[#6B7280]">
+                    Exposure basis: ${report.gradesMeta.historicalYieldBlox.exposureUsd.toLocaleString("en-US")} (historical drain)
                   </div>
                 </div>
                 <div className="text-[15px] font-semibold text-[#4F46E5]">{report.gradesMeta.historicalYieldBlox.grade}</div>
@@ -277,22 +289,34 @@ export function App() {
                   <tbody className="divide-y divide-[#ECEEF2]">
                     {report.dualGrades.map((g) => (
                       <tr key={g.asset}>
-                        <td className="px-5 py-3.5 font-medium text-[#1E2433]">{g.asset}</td>
-                        <td className="px-5 py-3.5 text-[#374151]">
-                          ${g.sdexOnly.p50Print10x.toLocaleString("en-US")} p50 10x ·{" "}
-                          <span className="font-medium text-[#0D9488]">{g.sdexOnly.realExposure.grade}</span> /{" "}
-                          <span className="font-medium text-[#4F46E5]">{g.sdexOnly.hypothetical10m.grade}</span> (HYPOTHETICAL)
+                        <td className="px-5 py-3.5 font-medium text-[#1E2433] align-top">{g.asset}</td>
+                        <td className="px-5 py-3.5 text-[#374151] align-top">
+                          <div>
+                            <span className="font-medium text-[#0D9488]">{g.sdexOnly.realExposure.grade}</span> /{" "}
+                            <span className="font-medium text-[#4F46E5]">{g.sdexOnly.hypothetical10m.grade}</span> (HYPOTHETICAL)
+                          </div>
+                          <div className="mt-1 text-[12.5px] text-[#6B7280]">
+                            k=2 {fmtUsd(g.sdexOnly.printToMove.k2)} · k=10 {fmtUsd(g.sdexOnly.printToMove.k10)} · k=100 {fmtUsd(g.sdexOnly.printToMove.k100)}
+                          </div>
                         </td>
-                        <td className="px-5 py-3.5 text-[#374151]">
-                          ${g.withCrossAndAqua.p50Print10x.toLocaleString("en-US")} p50 10x ·{" "}
-                          <span className="font-medium text-[#0D9488]">{g.withCrossAndAqua.realExposure.grade}</span> /{" "}
-                          <span className="font-medium text-[#4F46E5]">{g.withCrossAndAqua.hypothetical10m.grade}</span> (HYPOTHETICAL)
+                        <td className="px-5 py-3.5 text-[#374151] align-top">
+                          <div>
+                            <span className="font-medium text-[#0D9488]">{g.withCrossAndAqua.realExposure.grade}</span> /{" "}
+                            <span className="font-medium text-[#4F46E5]">{g.withCrossAndAqua.hypothetical10m.grade}</span> (HYPOTHETICAL)
+                          </div>
+                          <div className="mt-1 text-[12.5px] text-[#6B7280]">
+                            k=2 {fmtUsd(g.withCrossAndAqua.printToMove.k2)} · k=10 {fmtUsd(g.withCrossAndAqua.printToMove.k10)} · k=100 {fmtUsd(g.withCrossAndAqua.printToMove.k100)}
+                          </div>
                         </td>
                       </tr>
                     ))}
                   </tbody>
                 </table>
               </div>
+
+              <p className="text-[12.5px] leading-relaxed text-[#6B7280]">
+                Limits: k=10 is a fixed stress multiple. The multiple an attacker really needs depends on collateral factor and capital, and grades are relative to the exposure basis and are not safety ratings.
+              </p>
 
               <div className="rounded-xl border border-[#ECEEF2] bg-white px-5 py-4 flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
                 <div>

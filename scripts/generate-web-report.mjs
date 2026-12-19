@@ -7,7 +7,7 @@ import { execFileSync } from "node:child_process";
 import crypto from "node:crypto";
 import fs from "node:fs";
 import path from "node:path";
-import { computeExploitability, gradeExploitability } from "../dist/packages/engine/src/index.js";
+import { computeExploitability, gradeExploitability, printToMove } from "../dist/packages/engine/src/index.js";
 
 const ROOT = process.cwd();
 const OUT = path.join(ROOT, "web/public/report.json");
@@ -69,16 +69,27 @@ const evalPair = (p50, exposure) => {
   return { ratio, grade: gradeExploitability(computeExploitability(exposure, p50)) };
 };
 
+const evalPrintTriplet = (p50_10x) => {
+  const q = p50_10x / 9;
+  return {
+    k2: Number(printToMove(q, 2).toFixed(4)),
+    k10: Number(printToMove(q, 10).toFixed(4)),
+    k100: Number(printToMove(q, 100).toFixed(4)),
+  };
+};
+
 const dualGrades = dual.rows.map((r) => ({
   asset: r.asset,
   sdexOnly: {
     p50Print10x: r.sdexOnly.p50Print10x,
+    printToMove: evalPrintTriplet(r.sdexOnly.p50Print10x),
     pctEmptyBuckets: r.sdexOnly.pctEmptyBuckets,
     realExposure: evalPair(r.sdexOnly.p50Print10x, dual.refExposureUsd),
     hypothetical10m: evalPair(r.sdexOnly.p50Print10x, dual.hypotheticalExposureUsd),
   },
   withCrossAndAqua: {
     p50Print10x: r.withCrossAndAqua.p50Print10x,
+    printToMove: evalPrintTriplet(r.withCrossAndAqua.p50Print10x),
     pctEmptyBuckets: r.withCrossAndAqua.pctEmptyBuckets,
     realExposure: evalPair(r.withCrossAndAqua.p50Print10x, dual.refExposureUsd),
     hypothetical10m: evalPair(r.withCrossAndAqua.p50Print10x, dual.hypotheticalExposureUsd),
@@ -92,6 +103,7 @@ const gradesMeta = {
   historicalYieldBlox: {
     asset: "USTRY (Feb 21, 2026 replay)",
     p50Print10x: feb21.p50Print10x,
+    printToMove: evalPrintTriplet(feb21.p50Print10x),
     exposureUsd: histExposure,
     ...evalPair(feb21.p50Print10x, histExposure),
     pctBucketsUnder1k: feb21.pctBucketsUnder1k,

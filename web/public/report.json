@@ -1,8 +1,8 @@
 {
   "meta": {
-    "generatedAt": "2026-12-19T14:46:34.806Z",
-    "gitCommit": "b226969",
-    "manifestSha256": "4ecf6127cdad4712b147b4ba1f413fed240859a39c3b0566235175898c52c755",
+    "generatedAt": "2026-12-19T14:55:56.327Z",
+    "gitCommit": "f4a2c57",
+    "manifestSha256": "57c77063932a49260f42769014952fc06ea010215e9723acc7ea7084ef48ef91",
     "mode": "snapshot"
   },
   "replay": {
@@ -276,6 +276,11 @@
       "asset": "XLM",
       "sdexOnly": {
         "p50Print10x": 17783.29,
+        "printToMove": {
+          "k2": 1975.9211,
+          "k10": 17783.29,
+          "k100": 195616.19
+        },
         "pctEmptyBuckets": 0,
         "realExposure": {
           "ratio": 4.7,
@@ -288,6 +293,11 @@
       },
       "withCrossAndAqua": {
         "p50Print10x": 52967.28,
+        "printToMove": {
+          "k2": 5885.2533,
+          "k10": 52967.28,
+          "k100": 582640.08
+        },
         "pctEmptyBuckets": 0,
         "realExposure": {
           "ratio": 1.6,
@@ -303,6 +313,11 @@
       "asset": "USDC",
       "sdexOnly": {
         "p50Print10x": 17783.29,
+        "printToMove": {
+          "k2": 1975.9211,
+          "k10": 17783.29,
+          "k100": 195616.19
+        },
         "pctEmptyBuckets": 0,
         "realExposure": {
           "ratio": 4.7,
@@ -315,6 +330,11 @@
       },
       "withCrossAndAqua": {
         "p50Print10x": 46628.47,
+        "printToMove": {
+          "k2": 5180.9411,
+          "k10": 46628.47,
+          "k100": 512913.17
+        },
         "pctEmptyBuckets": 0,
         "realExposure": {
           "ratio": 1.8,
@@ -330,6 +350,11 @@
       "asset": "EURC",
       "sdexOnly": {
         "p50Print10x": 524.37,
+        "printToMove": {
+          "k2": 58.2633,
+          "k10": 524.37,
+          "k100": 5768.07
+        },
         "pctEmptyBuckets": 0,
         "realExposure": {
           "ratio": 158.1,
@@ -342,6 +367,11 @@
       },
       "withCrossAndAqua": {
         "p50Print10x": 751.45,
+        "printToMove": {
+          "k2": 83.4944,
+          "k10": 751.45,
+          "k100": 8265.95
+        },
         "pctEmptyBuckets": 0,
         "realExposure": {
           "ratio": 110.3,
@@ -357,6 +387,11 @@
       "asset": "PYUSD",
       "sdexOnly": {
         "p50Print10x": 21.24,
+        "printToMove": {
+          "k2": 2.36,
+          "k10": 21.24,
+          "k100": 233.64
+        },
         "pctEmptyBuckets": 10.76,
         "realExposure": {
           "ratio": 3903.7,
@@ -369,6 +404,11 @@
       },
       "withCrossAndAqua": {
         "p50Print10x": 233.02,
+        "printToMove": {
+          "k2": 25.8911,
+          "k10": 233.02,
+          "k100": 2563.22
+        },
         "pctEmptyBuckets": 3.82,
         "realExposure": {
           "ratio": 355.8,
@@ -388,6 +428,11 @@
     "historicalYieldBlox": {
       "asset": "USTRY (Feb 21, 2026 replay)",
       "p50Print10x": 0.2213,
+      "printToMove": {
+        "k2": 0.0246,
+        "k10": 0.2213,
+        "k100": 2.4343
+      },
       "exposureUsd": 10842256,
       "ratio": 10842256,
       "grade": "F",
