@@ -1,0 +1,40 @@
+[
+  {
+    "asset": "XLM",
+    "oracle": "CALI2BYU2JE6WVRUFYTS6MSBNEHGJ35P4AVCZYF3B6QOE3QKOB2PLE6M",
+    "resolution": 300,
+    "pctEmptyBuckets": 0,
+    "printToMove": {
+      "k2": 5527.8272301366305,
+      "k10": 49750.445071229675,
+      "k100": 547254.8957835265
+    },
+    "windowStart": 1797607800,
+    "windowEnd": 1797694200,
+    "breakdown": {
+      "directUsdcUsd": 1266153.4341333997,
+      "crossXlmUsd": 0,
+      "aqua24hUsd": 1064513.9872905496,
+      "aquaPools": 168
+    }
+  },
+  {
+    "asset": "EURC",
+    "oracle": "CALI2BYU2JE6WVRUFYTS6MSBNEHGJ35P4AVCZYF3B6QOE3QKOB2PLE6M",
+    "resolution": 300,
+    "pctEmptyBuckets": 0,
+    "printToMove": {
+      "k2": 80.19009517574048,
+      "k10": 721.7108565816643,
+      "k100": 7938.819422398307
+    },
+    "windowStart": 1797607800,
+    "windowEnd": 1797694200,
+    "breakdown": {
+      "directUsdcUsd": 61173.8659464,
+      "crossXlmUsd": 552.6927311851318,
+      "aqua24hUsd": 6947.18815080739,
+      "aquaPools": 14
+    }
+  }
+]

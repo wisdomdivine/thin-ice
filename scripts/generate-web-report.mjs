@@ -1,6 +1,8 @@
 #!/usr/bin/env node
 /**
- * Generates web/public/report.json strictly from CLI output + shared engine helpers + pinned fixtures.
+ * Generates web/public/report.json AND lazy-loaded detail files under web/public/data/
+ * (with SHA-256 manifest) + sample files under web/public/samples/ strictly from
+ * CLI output + shared engine helpers + pinned fixtures.
  * Zero hand-written grade constants in UI code.
  */
 import { execFileSync } from "node:child_process";
@@ -11,6 +13,21 @@ import { computeExploitability, gradeExploitability, printToMove } from "../dist
 
 const ROOT = process.cwd();
 const OUT = path.join(ROOT, "web/public/report.json");
+const DATA_DIR = path.join(ROOT, "web/public/data");
+const SAMPLES_DIR = path.join(ROOT, "web/public/samples");
+
+fs.mkdirSync(DATA_DIR, { recursive: true });
+fs.mkdirSync(SAMPLES_DIR, { recursive: true });
+
+function sha256(content) {
+  return crypto.createHash("sha256").update(content).digest("hex");
+}
+
+function writeDataFile(name, obj) {
+  const text = JSON.stringify(obj);
+  fs.writeFileSync(path.join(DATA_DIR, name), text);
+  return { file: `data/${name}`, sha256: sha256(text), bytes: Buffer.byteLength(text) };
+}
 
 // 1. Call the actual built CLI for replay JSON
 const replayRaw = execFileSync(process.execPath, ["dist/packages/cli/src/index.js", "replay", "yieldblox", "--json"], {
@@ -19,13 +36,26 @@ const replayRaw = execFileSync(process.execPath, ["dist/packages/cli/src/index.j
 });
 const replay = JSON.parse(replayRaw);
 
-// 2. Read pinned fixtures
-const week = JSON.parse(fs.readFileSync(path.join(ROOT, "fixtures/reflector_week_2026_02_15.json"), "utf8"));
-const trades = JSON.parse(fs.readFileSync(path.join(ROOT, "fixtures/ustry_trades_week.json"), "utf8"));
-const dual = JSON.parse(fs.readFileSync(path.join(ROOT, "fixtures/live_controls_dual.json"), "utf8"));
-const febControls = JSON.parse(fs.readFileSync(path.join(ROOT, "fixtures/feb_2026_controls.json"), "utf8"));
+// 2. Read pinned fixtures + build fixture hash map
+const weekText = fs.readFileSync(path.join(ROOT, "fixtures/reflector_week_2026_02_15.json"), "utf8");
+const tradesText = fs.readFileSync(path.join(ROOT, "fixtures/ustry_trades_week.json"), "utf8");
+const dualText = fs.readFileSync(path.join(ROOT, "fixtures/live_controls_dual.json"), "utf8");
+const febControlsText = fs.readFileSync(path.join(ROOT, "fixtures/feb_2026_controls.json"), "utf8");
 const manifestText = fs.readFileSync(path.join(ROOT, "fixtures/MANIFEST.sha256"), "utf8");
-const manifestSha256 = crypto.createHash("sha256").update(manifestText).digest("hex");
+
+const week = JSON.parse(weekText);
+const trades = JSON.parse(tradesText);
+const dual = JSON.parse(dualText);
+const febControls = JSON.parse(febControlsText);
+const manifestSha256 = sha256(manifestText);
+
+const fixtureHashes = {};
+for (const line of manifestText.split("\n")) {
+  const trimmed = line.trim();
+  if (!trimmed) continue;
+  const [h, f] = trimmed.split(/\s+/);
+  fixtureHashes[f] = h;
+}
 
 // 3. Build 2026-02-21T23:30Z to 2026-02-22T00:35Z chart points (on-chain set_price vs predicted VWAP)
 const MIN_VOLUME = 100n;
@@ -40,9 +70,10 @@ for (const t of trades) {
   if (b < MIN_VOLUME || q < MIN_VOLUME) continue;
   const sec = Math.floor(Date.parse(t.ledger_close_time) / 1000);
   const t0 = Math.floor(sec / 300) * 300;
-  const prev = bucketMap.get(t0) ?? { b: 0n, q: 0n };
+  const prev = bucketMap.get(t0) ?? { b: 0n, q: 0n, count: 0 };
   prev.b += b;
   prev.q += q;
+  prev.count += 1;
   bucketMap.set(t0, prev);
 }
 
@@ -57,6 +88,7 @@ const chartPoints = week.records
       tsSec: r.setPriceTsSec,
       label: new Date(r.setPriceTsSec * 1000).toISOString().slice(11, 16),
       txHash: r.txHash,
+      ledger: r.ledger,
       onchainUsd: Number(r.ustryPrice14) / 1e14,
       predictedUsd: predUsd,
     };
@@ -69,7 +101,6 @@ const evalPair = (p50, exposure) => {
   const ratio = Number(computeExploitability(exposure, p50).toFixed(1));
   return { ratio, grade: gradeExploitability(computeExploitability(exposure, p50)) };
 };
-
 const evalPrintTriplet = (p50_10x) => {
   const q = p50_10x / 9;
   return {
@@ -143,7 +174,7 @@ const dailyControls = replay.daily.map((d) => {
   };
 });
 
-// Also compute Feb 21 standalone empty-bucket rate (62/288 active -> 78.5% i.i.d.)
+// Feb 21 standalone empty-bucket rate
 const feb21Trades = trades.filter((t) => t.ledger_close_time >= "2026-02-21T00:00:00Z" && t.ledger_close_time < "2026-02-22T00:00:00Z");
 const feb21Buckets = new Set(feb21Trades.map((t) => Math.floor(Date.parse(t.ledger_close_time) / 1000 / 300) * 300));
 const feb21EmptyPct = ((288 - feb21Buckets.size) / 288) * 100;
@@ -155,6 +186,77 @@ try {
   // leave unknown
 }
 
+// 5. Emit lazy-loaded detail files under web/public/data/
+const attackBucketTrades = trades.filter(
+  (t) => t.ledger_close_time >= "2026-02-22T00:10:00Z" && t.ledger_close_time < "2026-02-22T00:15:00Z"
+);
+const incidentRecords = week.records.filter(
+  (r) => r.setPriceTsSec >= chartStart && r.setPriceTsSec <= chartEnd
+);
+const windowTrades = trades.filter(
+  (t) => t.ledger_close_time >= "2026-02-21T23:30:00Z" && t.ledger_close_time <= "2026-02-22T00:35:00Z"
+);
+
+// Build threshold lab healthy baseline from Dec 14-19 holdout (if present) or Feb controls
+let decHoldout = null;
+const decHoldoutPath = path.join(ROOT, "docs/watch_holdout_dec14_19.json");
+if (fs.existsSync(decHoldoutPath)) {
+  decHoldout = JSON.parse(fs.readFileSync(decHoldoutPath, "utf8"));
+}
+
+const inspectorData = writeDataFile("inspector.json", {
+  fixtures: {
+    ustryTradesWeek: { file: "fixtures/ustry_trades_week.json", sha256: fixtureHashes["fixtures/ustry_trades_week.json"] ?? "" },
+    reflectorWeek: { file: "fixtures/reflector_week_2026_02_15.json", sha256: fixtureHashes["fixtures/reflector_week_2026_02_15.json"] ?? "" },
+    liveControlsDual: { file: "fixtures/live_controls_dual.json", sha256: fixtureHashes["fixtures/live_controls_dual.json"] ?? "" },
+    feb2026Controls: { file: "fixtures/feb_2026_controls.json", sha256: fixtureHashes["fixtures/feb_2026_controls.json"] ?? "" },
+  },
+  attackBucketTrades,
+  incidentRecords,
+  windowTrades,
+  priorRecordPriceUsd: 1.05742379403813,
+  onchainAttackPrice14: "10673728301028137",
+  firstBorrowIso: "2026-02-22T00:20:50Z",
+});
+
+const thresholdLabData = writeDataFile("threshold_lab.json", {
+  inSampleNotice: "in-sample: thresholds were tuned on this data",
+  yieldBloxWindow: {
+    label: "YieldBlox Feb 21-22 (23:30-00:35Z)",
+    referencePrice: 1.0574,
+    firstBorrowIso: "2026-02-22T00:20:50Z",
+    trades: windowTrades,
+    records: incidentRecords.map((r) => ({
+      tsSec: r.setPriceTsSec,
+      t: r.ledgerCloseTime,
+      priceUsd: Number(r.ustryPrice14) / 1e14,
+      txHash: r.txHash,
+      ledger: r.ledger,
+    })),
+  },
+  healthyControls: febControls.assets,
+  decHoldout,
+});
+
+const dataManifest = {
+  generatedAt: new Date().toISOString(),
+  gitCommit,
+  files: [inspectorData, thresholdLabData],
+};
+fs.writeFileSync(path.join(DATA_DIR, "manifest.json"), JSON.stringify(dataManifest, null, 2) + "\n");
+
+// 6. Copy examples/ files into web/public/samples/ for one-click Import Viewer testing
+const samples = [];
+const examplesDir = path.join(ROOT, "examples");
+if (fs.existsSync(examplesDir)) {
+  for (const name of fs.readdirSync(examplesDir).sort()) {
+    const src = path.join(examplesDir, name);
+    if (!fs.statSync(src).isFile()) continue;
+    fs.copyFileSync(src, path.join(SAMPLES_DIR, name));
+    samples.push({ name, url: `./samples/${name}` });
+  }
+}
+
 const report = {
   meta: {
     generatedAt: new Date().toISOString(),
@@ -164,15 +266,22 @@ const report = {
   },
   replay,
   weekSummary: {
-    ...week.summary,
+    totalRecords: week.summary.totalRecords,
+    activeBucketsCompared: week.summary.activeBucketsCompared,
+    exactMatches: week.summary.exactMatches,
+    exactMatchRatePct: week.summary.exactMatchRatePct,
+    meanAbsErrPct: week.summary.meanAbsErrPct,
+    empiricalPersistenceGte2Pct: week.summary.empiricalPersistenceGte2Pct,
     feb21EmptyPct: Number(feb21EmptyPct.toFixed(1)),
   },
   chartPoints,
   dailyControls,
   dualGrades,
   gradesMeta,
+  samples,
 };
 
-fs.mkdirSync(path.dirname(OUT), { recursive: true });
-fs.writeFileSync(OUT, JSON.stringify(report, null, 2) + "\n", "utf8");
-console.log(`Generated web/public/report.json (generatedFrom=${gitCommit}, chartPoints=${chartPoints.length}, dualGrades=${dualGrades.length})`);
+fs.writeFileSync(OUT, JSON.stringify(report, null, 2) + "\n");
+console.log(
+  `Generated web/public/report.json (generatedFrom=${gitCommit}, chartPoints=${chartPoints.length}, dualGrades=${dualGrades.length}, dataFiles=${dataManifest.files.length}, samples=${samples.length})`
+);

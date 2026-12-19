@@ -1,0 +1,16 @@
+{
+  "generatedAt": "2026-12-19T21:31:55.048Z",
+  "gitCommit": "57406cf",
+  "files": [
+    {
+      "file": "data/inspector.json",
+      "sha256": "763ff470a31583b5acee49167b9cf7cfe2257bd8fae88bcd7feec92ec4fd06e4",
+      "bytes": 6439
+    },
+    {
+      "file": "data/threshold_lab.json",
+      "sha256": "aea3f85daf2b0abad20c2b8a2cbb77c11b86d4d9786c3010716a5c8f7d4664e0",
+      "bytes": 8162
+    }
+  ]
+}
