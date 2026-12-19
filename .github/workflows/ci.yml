@@ -14,12 +14,15 @@ jobs:
         with:
           node-version: "22"
       - run: npm ci
+      - name: Typecheck
+        run: npx tsc --noEmit
       - run: npm run build
       - run: npm test
       - run: npm run demo
       - name: Build static web dashboard
         run: |
           npm --prefix web ci
+          npm --prefix web exec tsc -- --noEmit
           npm --prefix web run build
 
   fresh-clone-check:
