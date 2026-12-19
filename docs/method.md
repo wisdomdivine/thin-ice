@@ -8,13 +8,18 @@
   volume * 10n ** 14n / quoteVolume
   ```
   When a period has zero volume, `getVWAP` returns `0n` (`reflector-contract/oracle/src/prices.rs:45-71` checks the history bitmask for updated periods; see carry-forward note below for live `CALI2BY...` behavior).
-- **Timestamp mapping (primary sources):**
-  - `reflector-stellar-connector` (`src/dex/index.js:24-25`): aggregates each period over `[periodFrom, periodTo)` where `periodFrom = from + period * i`, `periodTo = periodFrom + period`.
-  - `reflector-stellar-connector` (`src/index.js:208`): stamps each aggregated period with `ts = from + period * i` (period start `t0`).
-  - `reflector-stellar-connector` (`src/cache.js:87`): *"the state at the period's last ledger belongs to the period that the boundary closes, beside its DEX trades"*.
-  - `reflector-network/reflector-node` (`src/domain/prices/trades-manager.js:178-186`): passes `from`, `period`, `count` to `getPriceData`.
-  - `reflector-node` (`src/domain/prices/trades-cache.js:70`): strips `ts` before gossip sync.
+- **Timestamp mapping (reconciled with live on-chain `set_price` txs):**
+  - `reflector-network/reflector-node` (`src/domain/prices/price-manager.js:184-201`): `getConcensusData` starts at `currentTimestamp = timestamp - timeframe`, increments by `minute`, and loops `while (currentTimestamp < timestamp)` — so a **`set_price(timestamp)` record carries the preceding window `(timestamp - timeframe, timestamp]`** (stamped at bucket **END**, `t1 = t0 + 300`).
+  - `reflector-stellar-connector` (`src/dex/index.js:24-25`, `src/index.js:208`): stamps internal per-period debug objects with `ts = from + period * i`, which `reflector-node` (`src/domain/prices/trades-cache.js:70`) strips before gossip sync.
+  - **Carry-forward on empty buckets:** In `reflector-node` (`src/domain/runners/oracle-runner.js:180-182`), heartbeat updates on `ORACLE_BEAM` explicitly carry forward the previous on-chain price (`prices[assetIndex] = prices[assetIndex] || lastPrices[assetIndex]?.price || 0n`), while `ContractTypes.ORACLE` (`oracle-runner.js:158-159`) returns `prices` directly in the current `master` branch. On-chain, during the Feb 22, 2026 YieldBlox incident, Reflector's `CALI2BY...` admin account **did** repeat the previous price on empty periods: `set_price(1771719600000)` (`00:20:00Z`) repeated `10673728301028137` from `00:15:00Z`, and `set_price(1771720200000)` (`00:30:00Z`) repeated `106129555648952` from `00:25:00Z`. (Whether the Feb 2026 deployment ran an earlier node branch or `CALI2BY...` carries forward on empty ticks is not determinable from `master` alone; we report both the source line and the verified on-chain behavior.)
   - `reflector-contract` (`oracle/src/timestamps.rs:8-14`): floors any record timestamp to `(value / timeframe) * timeframe` (ms).
+- **Persistence metric (derived from empty-bucket rate + carry-forward):**
+  If an asset's empty-bucket rate is `p = empty_buckets / total_buckets`, the probability that a manipulated record survives at least `N` consecutive 300s oracle updates under carry-forward is:
+  ```
+  P(survives >= N periods) = p^(N - 1)   for N >= 2
+  ```
+  - **USTRY/USDC Feb 15–21, 2026 (7d, `545/2,016` active buckets, `p_empty = 0.7297`):** `P(N>=2) = 73.0%`, `P(N>=3) = 53.2%`. On Feb 21 alone (`62/288` active, `p_empty = 0.7847`): **`P(N>=2) = 78.5%`**, **`P(N>=3) = 61.6%`**. This matches the real Feb 22 attack: the `$106.74` record persisted across **2 consecutive updates** (`00:15:00Z` and `00:20:00Z`, until `00:25:00Z`).
+  - **Live controls (24h ending `2026-12-19`, with cross-pair + Aqua AMM):** `XLM` (`p_empty = 0%`): `P(N>=2) = 0%`; `USDC` (`p_empty = 0%`): `0%`; `EURC` (`p_empty = 0%`): `0%`; `PYUSD` (`p_empty = 2.43%`): `P(N>=2) = 2.4%`, `P(N>=3) = 0.06%`.
 - **Aggregator walk-back:** `blend-capital/oracle-aggregator` (`src/price_data.rs:9-59`) starts at `last_timestamp()`, walks backward in 300s steps to the first `Some(price)` within `max_age`, optionally checks `max_dev`, and scales decimals (14 → 7). It performs **no TWAP** and **no liquidity check**.
 
 ## 2. Independent On-Chain Ground Truth (Reflector Admin `set_price` Txs)
