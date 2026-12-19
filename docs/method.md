@@ -51,6 +51,24 @@ Audited on `2026-12-19` across 7 days of Horizon Mainnet 300s `trade_aggregation
 
 Because resting dust asks at `>=5x` appear even on healthy `EURC/USDC` (`8/164`), `EXTREME_OFFER` is tuned to **`>= 10x` reference price** (treated as an early warning alongside `print_to_move_10x`). Both `WASH_PRINT` and `ORACLE_RECORD_JUMP` recorded **0 false positives** across all 5,627 buckets while flagging the Feb 22 `$5.35` (`101x`) incident.
 
-## 5. Known Limits
+## 5. Grading Calibration (Heuristic Bands)
+Bands on `exploitability = max_drain_usd / max(p50_print_10x, 1)`:
+
+| Grade | Range | Meaning (heuristic) |
+|---|---|---|
+| `A` | `< 1` | Exposure smaller than a median 10× wash-print notional |
+| `B` | `1 – 10` | Moderate ratio; healthy major on small/medium pools |
+| `C` | `10 – 100` | Elevated ratio; monitor oracle feed diversity & caps |
+| `D` | `100 – 1,000` | Thin relative to exposure; consider `max_dev` or lower `c_factor` |
+| `F` | `>= 1,000` | Severe imbalance on DEX-only oracle (`YieldBlox` Feb 21 was `~4.88e7`) |
+
+**Empirical calibration data (`2026-12-19`, with cross-pair `XLM` + Aqua AMM volume in `Q`):**
+- **YieldBlox Feb 21, 2026 (historical):** `~$10.8M` exposure vs `$0.2213` `p50_print_10x` → `exploitability ≈ 48,800,000` → **`F`**.
+- **Live YieldBloxV2 (`on_ice`, `$82.9K` unborrowed, DEX-only oracle `CALI2BY...`):** `XLM` = `0.4` (**`A`**), `USDC` = `1.3` (**`B`**), `PYUSD` = `361.7` (**`D`**, down from `F` / `6,035.2` without cross-pair + Aqua volume).
+- **Live FixedV2 (`on_ice`, `$11.8M` unborrowed, CEX+DEX oracle `CAFJZQW...`):** `USDC` = `2.2` (**`B`**), `XLM` = `205.5` (**`D`**), `EURC` = `10,025.4` (**`F`**). *Important caveat:* `FixedV2` reads **Reflector's external CEX+DEX feed**, not the Stellar-DEX-only feed, so computing `Q` from Stellar-on-chain volume alone is a conservative lower bound that intentionally undercounts global CEX liquidity.
+
+*(Grades are a heuristic. The reproduced VWAP price and `print_to_move` USD figures are facts from public data.)*
+
+## 6. Known Limits
 - Live `metric` and `scan` aggregate **SDEX + Classic AMM LPs** (via Horizon `/trade_aggregations?resolution=300000`), **cross-pair `asset/XLM`** 300s volume, and **Aqua AMM** 24h average per-bucket volume (`amm-api.aqua.network/pools/`, `volume_usd / 1e7 / slots`). **Sushi Soroban swap events** are not yet indexed (no free archival API).
 - Horizon retains history back to ledger `59763601` (`2025-11-09`); Feb 2026 trades are pinned in `fixtures/` so the offline replay remains permanently reproducible.
