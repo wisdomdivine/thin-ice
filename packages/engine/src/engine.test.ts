@@ -9,6 +9,9 @@ import {
   printToMove,
   gradeExploitability,
   computeExploitability,
+  detectExtremeOffer,
+  detectWashPrint,
+  detectOracleJump,
   replayYieldBlox,
   THIRD_PARTY_ONCHAIN_PRICE_14,
   type RawTrade,
@@ -77,5 +80,28 @@ describe("printToMove and grading", () => {
     assert.equal(gradeExploitability(50), "C");
     assert.equal(gradeExploitability(500), "D");
     assert.equal(gradeExploitability(5000), "F");
+  });
+});
+
+describe("alert rules (positive and negative cases)", () => {
+  it("EXTREME_OFFER fires on $106.74 vs $1.06 and stays quiet on normal/5x dust asks", () => {
+    assert.equal(detectExtremeOffer(106.737, 1.0574), true);
+    assert.equal(detectExtremeOffer(5.5, 1.071), false); // below tuned 10x threshold
+    assert.equal(detectExtremeOffer(1.08, 1.0574), false);
+    assert.equal(detectExtremeOffer(10, 0), false);
+  });
+
+  it("WASH_PRINT fires on the $5.35 Feb 22 fill and stays quiet on normal or large trades", () => {
+    assert.equal(detectWashPrint(106.737, 5.35, 1.0574), true);
+    assert.equal(detectWashPrint(1.059, 13_768, 1.0574), false);
+    assert.equal(detectWashPrint(5.0, 500, 1.0574), false); // above $100 notional cap
+    assert.equal(detectWashPrint(1.05, 5.35, 1.0574), false);
+  });
+
+  it("ORACLE_RECORD_JUMP fires on 101x jump or 1/5x crash and stays quiet on 2% moves", () => {
+    assert.equal(detectOracleJump(106.72, 1.0574), true);
+    assert.equal(detectOracleJump(0.2, 1.0574), true);
+    assert.equal(detectOracleJump(1.08, 1.0574), false);
+    assert.equal(detectOracleJump(0, 1.0574), false);
   });
 });

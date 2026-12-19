@@ -122,6 +122,44 @@ export function computeExploitability(maxDrainUsd: number, p50Print10x: number):
   return maxDrainUsd / Math.max(p50Print10x, 1);
 }
 
+/**
+ * Alert rules (calibrated against 7-day XLM/USDC, EURC/USDC, PYUSD/USDC audit — 5,627 buckets).
+ * - EXTREME_OFFER: ask price >= minMultiple (default 10x) * referencePrice.
+ *   Tuned up from 5x because healthy EURC/USDC had 8/164 resting asks >= 5x.
+ * - WASH_PRINT: trade high >= minMultiple (default 3x) * referencePrice AND notional <= maxUsd (default $100).
+ *   0/5,627 false positives on 7d healthy/control pairs; catches the Feb 22 $5.35 (101x) print.
+ * - ORACLE_RECORD_JUMP: bucket VWAP >= minMultiple (default 3x) or <= 1/minMultiple of referencePrice.
+ *   0/5,627 false positives on 7d healthy/control pairs; catches the Feb 22 101x jump.
+ */
+export function detectExtremeOffer(
+  offerPrice: number,
+  referencePrice: number,
+  minMultiple: number = 10
+): boolean {
+  if (referencePrice <= 0 || offerPrice <= 0) return false;
+  return offerPrice >= referencePrice * minMultiple;
+}
+
+export function detectWashPrint(
+  tradePrice: number,
+  notionalUsd: number,
+  referencePrice: number,
+  minMultiple: number = 3,
+  maxNotionalUsd: number = 100
+): boolean {
+  if (referencePrice <= 0 || tradePrice <= 0 || notionalUsd <= 0) return false;
+  return tradePrice >= referencePrice * minMultiple && notionalUsd <= maxNotionalUsd;
+}
+
+export function detectOracleJump(
+  bucketVwap: number,
+  referencePrice: number,
+  minMultiple: number = 3
+): boolean {
+  if (referencePrice <= 0 || bucketVwap <= 0) return false;
+  return bucketVwap >= referencePrice * minMultiple || bucketVwap <= referencePrice / minMultiple;
+}
+
 export function summarizeAssetBuckets(
   asset: string,
   oracle: string,

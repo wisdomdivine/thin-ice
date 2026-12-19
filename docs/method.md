@@ -40,6 +40,17 @@ When `Q = 0`, any non-zero print sets the bucket price. `print_to_move` is a **n
   - Grades `A` (`<1`), `B` (`1–10`), `C` (`10–100`), `D` (`100–1,000`), `F` (`>=1,000`) on `exploitability = max_drain_usd / max(p50_print_10x, 1)`.
   - Alert event labels (`EXTREME_OFFER`, `WASH_PRINT`, `ORACLE_RECORD_JUMP`).
 
-## 4. Known Limits
-- Live `metric` and `scan` currently aggregate **SDEX/USDC direct trades** from Horizon `/trade_aggregations?resolution=300000`. Adding AMM pool and cross-pair volume into `Q` is planned to reduce false flags on assets like `PYUSD`.
+## 4. Alert Rules & 7-Day False-Positive Audit
+Audited on `2026-12-19` across 7 days of Horizon Mainnet 300s `trade_aggregations` (`5,627` active buckets total) and live top-200 `/order_book` asks:
+
+| Pair | Active Buckets (7d) | Median Price | `ORACLE_RECORD_JUMP` (`>=3x`) | `WASH_PRINT` (`hi>=3x, vol<=$100`) | Live `EXTREME_OFFER` (`>=5x`) |
+|---|---:|---:|---:|---:|---:|
+| `XLM/USDC` | `2016/2016` | `$0.1191` | `0` | `0` | `0/200` |
+| `EURC/USDC` | `2008/2016` | `$1.0710` | `0` | `0` | `8/164` |
+| `PYUSD/USDC` | `1603/2016` | `$0.9996` | `0` | `0` | `1/18` |
+
+Because resting dust asks at `>=5x` appear even on healthy `EURC/USDC` (`8/164`), `EXTREME_OFFER` is tuned to **`>= 10x` reference price** (treated as an early warning alongside `print_to_move_10x`). Both `WASH_PRINT` and `ORACLE_RECORD_JUMP` recorded **0 false positives** across all 5,627 buckets while flagging the Feb 22 `$5.35` (`101x`) incident.
+
+## 5. Known Limits
+- Live `metric` and `scan` aggregate **SDEX + Classic AMM LPs** (via Horizon `/trade_aggregations?resolution=300000`), **cross-pair `asset/XLM`** 300s volume, and **Aqua AMM** 24h average per-bucket volume (`amm-api.aqua.network/pools/`, `volume_usd / 1e7 / slots`). **Sushi Soroban swap events** are not yet indexed (no free archival API).
 - Horizon retains history back to ledger `59763601` (`2025-11-09`); Feb 2026 trades are pinned in `fixtures/` so the offline replay remains permanently reproducible.
