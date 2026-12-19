@@ -1,0 +1,46 @@
+{
+  "groundTruth": 106.73728301028137,
+  "reflectorVwap14": "10672040959282194",
+  "models": [
+    {
+      "name": "VWAP in [00:10, 00:15) bucket (Reflector 300s period)",
+      "pred": 106.72040959282194
+    },
+    {
+      "name": "Last trade in [00:10, 00:15) bucket",
+      "pred": 1.05
+    },
+    {
+      "name": "VWAP in latest non-empty bucket before 00:24:27Z",
+      "pred": 1.0612955564895292
+    },
+    {
+      "name": "Last trade in latest non-empty bucket before 00:24:27Z",
+      "pred": 1.057441558251931
+    },
+    {
+      "name": "VWAP over last 4 non-empty buckets",
+      "pred": 1.0613301524849437
+    },
+    {
+      "name": "TWAP over last 4 non-empty buckets",
+      "pred": 27.47413884155832
+    },
+    {
+      "name": "VWAP over last 12 non-empty buckets",
+      "pred": 1.0613301483448105
+    },
+    {
+      "name": "TWAP over last 12 non-empty buckets",
+      "pred": 9.863243567771496
+    },
+    {
+      "name": "Median trade price (pre-borrow 6h)",
+      "pred": 1.0583232172504955
+    },
+    {
+      "name": "VWAP (pre-borrow 6h)",
+      "pred": 1.0613300346960075
+    }
+  ]
+}

@@ -1,0 +1,25 @@
+{
+  "name": "thin-ice",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Oracle-manipulation risk radar for Stellar lending pools (Blend V2), backtested on the Feb 2026 YieldBlox exploit.",
+  "type": "module",
+  "engines": {
+    "node": ">=22.12.0"
+  },
+  "scripts": {
+    "build": "tsc -p tsconfig.json",
+    "test": "node --test dist/packages/*/src/*.test.js",
+    "demo": "npm run build && node dist/packages/cli/src/index.js replay yieldblox",
+    "demo:live": "npm run build && node dist/packages/cli/src/index.js metric XLM USDC EURC USTRY",
+    "thinice": "node dist/packages/cli/src/index.js"
+  },
+  "dependencies": {
+    "@stellar/stellar-sdk": "17.4.0"
+  },
+  "devDependencies": {
+    "@types/node": "^22.0.0",
+    "typescript": "^5.7.0"
+  },
+  "license": "MIT"
+}

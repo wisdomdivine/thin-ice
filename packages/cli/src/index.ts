@@ -1,0 +1,112 @@
+#!/usr/bin/env node
+import { loadYieldBloxFixtures, fetchLiveAssetStats } from "../../data/src/index.js";
+import { replayYieldBlox } from "../../engine/src/index.js";
+import { scanBlendPool } from "../../blend/src/index.js";
+
+function usage(): void {
+  console.log(`Thin Ice — Oracle-manipulation risk radar for Stellar lending pools (read-only)
+
+Usage:
+  thinice replay yieldblox [--json]
+  thinice metric <ASSET...> [--json]
+  thinice scan <POOL_CONTRACT_ID> [--full] [--json]
+`);
+}
+
+function redactPool(id: string, full: boolean): string {
+  if (full) return id;
+  return `${id.slice(0, 6)}...${id.slice(-4)} (use --full to show address locally)`;
+}
+
+const args = process.argv.slice(2);
+const asJson = args.includes("--json");
+const fullFlag = args.includes("--full");
+const positional = args.filter((a) => !a.startsWith("--"));
+
+const cmd = positional[0];
+
+if (!cmd || cmd === "help") {
+  usage();
+  process.exit(0);
+}
+
+if (cmd === "replay") {
+  const target = positional[1] ?? "yieldblox";
+  if (target !== "yieldblox") {
+    console.error(`Unknown replay target '${target}'. Supported: yieldblox`);
+    process.exit(1);
+  }
+  const { trades, detectability } = loadYieldBloxFixtures();
+  const result = replayYieldBlox(trades, detectability.t5Days);
+
+  if (asJson) {
+    console.log(JSON.stringify(result, null, 2));
+  } else {
+    const predUsd = (Number(result.predictedPrice) / 1e14).toFixed(6);
+    const onchainUsd = (Number(result.onchainPrice) / 1e14).toFixed(6);
+    console.log("=== THIN ICE: YIELDBLOX REPLAY (OFFLINE FIXTURES) ===");
+    console.log(`Predicted Reflector 300s VWAP [00:10, 00:15): $${predUsd} (raw: ${result.predictedPrice})`);
+    console.log(`Reported on-chain price (3rd-party decode):   $${onchainUsd} (raw: ${result.onchainPrice})`);
+    console.log(`Error: ${result.errorPct.toFixed(4)}% (threshold: <= 0.02%)`);
+    console.log("\n=== DAILY USTRY/USDC PRINT-TO-MOVE (FEB 15-21, 2026) ===");
+    for (const d of result.daily) {
+      console.log(
+        `  ${d.date}  vol=$${d.usdVolume.toFixed(2).padStart(6)}  p50_print_10x=$${d.p50Print10x.toFixed(4).padStart(7)}  buckets_under_1k=${d.pctBucketsUnder1k.toFixed(1)}%`
+      );
+    }
+    console.log("\n=== ALERT TIMELINE ===");
+    for (const e of result.timeline) {
+      const lead = e.secondsBeforeFirstBorrow != null && e.secondsBeforeFirstBorrow > 0
+        ? ` [-${Math.round(e.secondsBeforeFirstBorrow / 60)}m before 1st borrow]`
+        : "";
+      const tx = e.txHash ? ` tx=${e.txHash.slice(0, 12)}...` : "";
+      console.log(`  ${e.t}  ${e.kind.padEnd(18)}${lead}${tx}\n    ${e.detail}`);
+    }
+  }
+} else if (cmd === "metric") {
+  const assets = positional.slice(1);
+  if (assets.length === 0) {
+    console.error("Specify one or more asset symbols, e.g.: thinice metric XLM USDC EURC USTRY");
+    process.exit(1);
+  }
+  const results = [];
+  for (const a of assets) {
+    results.push(await fetchLiveAssetStats(a, 24));
+  }
+  if (asJson) {
+    console.log(JSON.stringify(results, null, 2));
+  } else {
+    console.log("=== THIN ICE: LIVE 24H ASSET ORACLE STATS (SDEX/USDC, 300s) ===");
+    for (const r of results) {
+      console.log(
+        `  ${r.asset.padEnd(7)} empty=${r.pctEmptyBuckets.toFixed(1).padStart(5)}%  2x=$${r.printToMove.k2.toFixed(2).padStart(9)}  10x=$${r.printToMove.k10.toFixed(2).padStart(10)}  100x=$${r.printToMove.k100.toFixed(2).padStart(11)}`
+      );
+    }
+  }
+} else if (cmd === "scan") {
+  const poolId = positional[1];
+  if (!poolId) {
+    console.error("Specify a Blend V2 pool contract ID: thinice scan <POOL_ID> [--full] [--json]");
+    process.exit(1);
+  }
+  const result = await scanBlendPool(poolId);
+  const display = { ...result, pool: redactPool(result.pool, fullFlag) };
+  if (asJson) {
+    console.log(JSON.stringify(display, null, 2));
+  } else {
+    console.log(`=== THIN ICE: BLEND V2 POOL SCAN (READ-ONLY) ===`);
+    console.log(`Pool:   ${display.pool}`);
+    console.log(`Status: ${display.status} | Worst grade: ${display.worst}`);
+    console.log("");
+    for (const r of display.reserves) {
+      console.log(
+        `  ${r.asset.padEnd(7)} cF=${r.cFactor.toFixed(2)} lF=${r.lFactor.toFixed(2)} maxDrain=$${r.maxDrainUsd.toFixed(0).padStart(9)} exploitability=${r.exploitability.toFixed(1).padStart(10)} grade=${r.grade}`
+      );
+    }
+    console.log("\nNote: Grades are a heuristic (A-F). Live scan output stays local; do not publish ranked exploitable pools.");
+  }
+} else {
+  console.error(`Unknown command '${cmd}'.`);
+  usage();
+  process.exit(1);
+}
