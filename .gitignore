@@ -5,3 +5,4 @@ dist/
 *.local
 .local-pools.json
 .local-*.md
+scan-*.json
