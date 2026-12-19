@@ -1,3 +1,6 @@
+import { useState } from "react";
+import { AnimatePresence, motion } from "framer-motion";
+
 export type ChartPoint = {
   tsSec: number;
   label: string;
@@ -7,9 +10,12 @@ export type ChartPoint = {
 };
 
 /**
- * Dependency-free SVG log-scale chart of USTRY Reflector records & predicted VWAP (00:00Z–00:35Z).
+ * Dependency-free SVG log-scale chart of USTRY Reflector records & predicted VWAP (00:00Z-00:35Z)
+ * with flat Mercor-style animated hover/focus tooltips.
  */
 export function PriceChart({ points }: { points: ChartPoint[] }) {
+  const [hovered, setHovered] = useState<number | null>(null);
+
   if (points.length === 0) return null;
   const W = 760;
   const H = 220;
@@ -31,12 +37,15 @@ export function PriceChart({ points }: { points: ChartPoint[] }) {
     .join(" ");
 
   const yTicks = [1, 10, 100];
+  const active = hovered !== null ? points[hovered] : null;
+  const activeX = hovered !== null ? (xOf(hovered) / W) * 100 : 0;
+  const alignRight = activeX > 65;
 
   return (
     <div className="mb-8 rounded-xl border border-[#ECEEF2] bg-white p-5">
       <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
         <div className="text-[14px] font-medium text-[#1E2433]">
-          USTRY/USDC price · 00:00–00:35 UTC (log scale)
+          USTRY/USDC price · 00:00-00:35 UTC (log scale)
         </div>
         <div className="flex items-center gap-5 text-[12.5px] text-[#6B7280]">
           <span className="flex items-center gap-1.5">
@@ -50,49 +59,144 @@ export function PriceChart({ points }: { points: ChartPoint[] }) {
         </div>
       </div>
 
-      <svg viewBox={`0 0 ${W} ${H}`} className="h-auto w-full" role="img" aria-label="USTRY log-scale price chart">
-        {yTicks.map((t) => (
-          <g key={t}>
+      <div className="relative" onMouseLeave={() => setHovered(null)}>
+        <svg viewBox={`0 0 ${W} ${H}`} className="h-auto w-full" role="img" aria-label="USTRY log-scale price chart">
+          {yTicks.map((t) => (
+            <g key={t}>
+              <line
+                x1={PAD.left}
+                x2={W - PAD.right}
+                y1={yOf(t)}
+                y2={yOf(t)}
+                stroke="#ECEEF2"
+                strokeWidth="1"
+              />
+              <text
+                x={PAD.left - 10}
+                y={yOf(t) + 4}
+                textAnchor="end"
+                fill="#6B7280"
+                fontSize="11"
+              >
+                ${t}
+              </text>
+            </g>
+          ))}
+
+          {hovered !== null && (
             <line
-              x1={PAD.left}
-              x2={W - PAD.right}
-              y1={yOf(t)}
-              y2={yOf(t)}
-              stroke="#ECEEF2"
+              x1={xOf(hovered)}
+              x2={xOf(hovered)}
+              y1={PAD.top}
+              y2={H - PAD.bottom}
+              stroke="#C7D2FE"
               strokeWidth="1"
+              strokeDasharray="3 3"
             />
-            <text
-              x={PAD.left - 10}
-              y={yOf(t) + 4}
-              textAnchor="end"
-              fill="#6B7280"
-              fontSize="11"
-            >
-              ${t}
-            </text>
-          </g>
-        ))}
+          )}
 
-        <path d={onchainPath} fill="none" stroke="#0D9488" strokeWidth="2" />
+          <path d={onchainPath} fill="none" stroke="#0D9488" strokeWidth="2" />
 
-        {points.map((p, i) => (
-          <g key={p.tsSec}>
-            <circle cx={xOf(i)} cy={yOf(p.onchainUsd)} r="4" fill="#0D9488" />
-            {p.predictedUsd != null && (
-              <circle cx={xOf(i)} cy={yOf(p.predictedUsd)} r="3" fill="none" stroke="#4F46E5" strokeWidth="2" />
-            )}
-            <text
-              x={xOf(i)}
-              y={H - 10}
-              textAnchor="middle"
-              fill="#6B7280"
-              fontSize="11"
+          {points.map((p, i) => {
+            const isActive = hovered === i;
+            const colW = points.length > 1 ? innerW / (points.length - 1) : innerW;
+            return (
+              <g key={p.tsSec}>
+                <circle
+                  cx={xOf(i)}
+                  cy={yOf(p.onchainUsd)}
+                  r={isActive ? "6" : "4"}
+                  fill="#0D9488"
+                  className="transition-all duration-150"
+                />
+                {p.predictedUsd != null && (
+                  <circle
+                    cx={xOf(i)}
+                    cy={yOf(p.predictedUsd)}
+                    r={isActive ? "5" : "3"}
+                    fill="none"
+                    stroke="#4F46E5"
+                    strokeWidth="2"
+                    className="transition-all duration-150"
+                  />
+                )}
+                <text
+                  x={xOf(i)}
+                  y={H - 10}
+                  textAnchor="middle"
+                  fill={isActive ? "#4F46E5" : "#6B7280"}
+                  fontSize="11"
+                  fontWeight={isActive ? "600" : "400"}
+                >
+                  {p.label}
+                </text>
+                <a
+                  href={`https://horizon.stellar.org/transactions/${p.txHash}`}
+                  target="_blank"
+                  rel="noreferrer"
+                  aria-label={`${p.label} UTC on-chain $${p.onchainUsd.toFixed(6)}`}
+                >
+                  <rect
+                    x={xOf(i) - colW / 2}
+                    y={PAD.top - 8}
+                    width={colW}
+                    height={H - PAD.top + 8}
+                    fill="transparent"
+                    className="cursor-pointer outline-none"
+                    onMouseEnter={() => setHovered(i)}
+                    onFocus={() => setHovered(i)}
+                    onBlur={() => setHovered(null)}
+                  />
+                </a>
+              </g>
+            );
+          })}
+        </svg>
+
+        <AnimatePresence>
+          {active && hovered !== null && (
+            <motion.div
+              key={active.tsSec}
+              initial={{ opacity: 0, y: 4 }}
+              animate={{ opacity: 1, y: 0 }}
+              exit={{ opacity: 0, y: 2 }}
+              transition={{ duration: 0.14, ease: "easeOut" }}
+              style={{
+                left: alignRight ? undefined : `calc(${activeX}% + 10px)`,
+                right: alignRight ? `calc(${100 - activeX}% + 10px)` : undefined,
+                top: "12px",
+              }}
+              className="pointer-events-none absolute z-10 min-w-[210px] rounded-xl border border-[#ECEEF2] bg-white px-3.5 py-2.5 text-[12.5px] text-[#374151]"
             >
-              {p.label}
-            </text>
-          </g>
-        ))}
-      </svg>
+              <div className="mb-1.5 font-semibold text-[#1E2433]">{active.label} UTC</div>
+              <div className="flex items-center justify-between gap-4">
+                <span className="flex items-center gap-1.5 text-[#6B7280]">
+                  <span className="h-1.5 w-1.5 rounded-full bg-[#0D9488]" />
+                  On-chain
+                </span>
+                <span className="font-medium text-[#1E2433]">${active.onchainUsd.toFixed(6)}</span>
+              </div>
+              <div className="mt-1 flex items-center justify-between gap-4">
+                <span className="flex items-center gap-1.5 text-[#6B7280]">
+                  <span className="h-1.5 w-1.5 rounded-full bg-[#4F46E5]" />
+                  Predicted
+                </span>
+                <span className="font-medium text-[#1E2433]">
+                  {active.predictedUsd != null ? `$${active.predictedUsd.toFixed(6)}` : "empty (repeated)"}
+                </span>
+              </div>
+              {active.predictedUsd != null && (
+                <div className="mt-1.5 border-t border-[#ECEEF2] pt-1.5 flex items-center justify-between gap-4 text-[11.5px] text-[#6B7280]">
+                  <span>Diff</span>
+                  <span className="font-medium text-[#4F46E5]">
+                    {(((active.predictedUsd - active.onchainUsd) / active.onchainUsd) * 100).toFixed(4)}%
+                  </span>
+                </div>
+              )}
+            </motion.div>
+          )}
+        </AnimatePresence>
+      </div>
     </div>
   );
 }
