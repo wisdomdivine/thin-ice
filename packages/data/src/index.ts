@@ -140,10 +140,22 @@ export async function fetchLiveAssetStats(
   horizonUrl: string = HORIZON_MAINNET,
   opts: { includeCrossAndAmm?: boolean } = { includeCrossAndAmm: true }
 ): Promise<AssetOracleStats & { breakdown?: { directUsdcUsd: number; crossXlmUsd: number; aqua24hUsd: number; aquaPools: number } }> {
-  const upper = symbol.toUpperCase();
-  const entry = KNOWN_ASSETS[upper];
-  if (!entry) {
-    throw new Error(`Unknown asset symbol '${symbol}'. Supported: ${Object.keys(KNOWN_ASSETS).join(", ")}`);
+  let upper: string;
+  let entry: { code: string; issuer: string | null };
+  if (symbol.includes(":")) {
+    const [code, issuer] = symbol.split(":");
+    if (!code || !issuer || !issuer.startsWith("G") || issuer.length !== 56) {
+      throw new Error(`Invalid CODE:ISSUER asset '${symbol}'. Expected e.g. USTRY:GCRYUGD...LATMYWC`);
+    }
+    upper = symbol;
+    entry = { code, issuer };
+  } else {
+    upper = symbol.toUpperCase();
+    const known = KNOWN_ASSETS[upper];
+    if (!known) {
+      throw new Error(`Unknown asset symbol '${symbol}'. Pass CODE:ISSUER or one of: ${Object.keys(KNOWN_ASSETS).join(", ")}`);
+    }
+    entry = known;
   }
 
   const endMs = Math.floor(Date.now() / 300_000) * 300_000;

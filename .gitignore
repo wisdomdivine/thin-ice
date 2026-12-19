@@ -3,3 +3,4 @@ dist/
 .cache/
 .env
 *.local
+.local-pools.json
