@@ -1,0 +1,287 @@
+{
+  "meta": {
+    "generatedAt": "2026-12-19T09:31:58.331Z",
+    "gitCommit": "530dd68",
+    "manifestSha256": "36d64f50b4735bfeaaa913165caf197a2390f08126bffc2bf877dd2a52008b3d",
+    "mode": "snapshot"
+  },
+  "replay": {
+    "predictedPrice": "10672040959282194",
+    "onchainPrice": "10673728301028137",
+    "errorPct": -0.015808363285592486,
+    "daily": [
+      {
+        "date": "2026-02-15",
+        "usdVolume": 28.11,
+        "p50Print10x": 0.4266,
+        "pctBucketsUnder1k": 100
+      },
+      {
+        "date": "2026-02-16",
+        "usdVolume": 61.87,
+        "p50Print10x": 0.4126,
+        "pctBucketsUnder1k": 100
+      },
+      {
+        "date": "2026-02-17",
+        "usdVolume": 4.97,
+        "p50Print10x": 0.3874,
+        "pctBucketsUnder1k": 100
+      },
+      {
+        "date": "2026-02-18",
+        "usdVolume": 6.35,
+        "p50Print10x": 0.3843,
+        "pctBucketsUnder1k": 100
+      },
+      {
+        "date": "2026-02-19",
+        "usdVolume": 27.36,
+        "p50Print10x": 0.2703,
+        "pctBucketsUnder1k": 100
+      },
+      {
+        "date": "2026-02-20",
+        "usdVolume": 140.57,
+        "p50Print10x": 0.3588,
+        "pctBucketsUnder1k": 100
+      },
+      {
+        "date": "2026-02-21",
+        "usdVolume": 182.13,
+        "p50Print10x": 0.2213,
+        "pctBucketsUnder1k": 100
+      }
+    ],
+    "timeline": [
+      {
+        "t": "2026-02-21T23:38:51Z",
+        "kind": "EXTREME_OFFER",
+        "visibility": "public_trades",
+        "txHash": "09e1a9d1197c9bf0af4e87da328c4f2d5eb49b487630aa61991fb5c1c4637cdb",
+        "detail": "Sell offer 1.2185312 USTRY at 106.7372828 USDC/USTRY (account listed by BlockSec as attacker-controlled: GCNF5GNR...)",
+        "secondsBeforeFirstBorrow": 2519
+      },
+      {
+        "t": "2026-02-22T00:10:21Z",
+        "kind": "WASH_PRINT",
+        "visibility": "public_trades",
+        "detail": "Partial fill 0.0501003 USTRY for 5.3475699 USDC at 106.7372830 (GCNF5GNR... -> GDHRCQNC..., both on BlockSec list)",
+        "secondsBeforeFirstBorrow": 629
+      },
+      {
+        "t": "2026-02-22T00:15:00Z",
+        "kind": "PREDICTED_RECORD_JUMP",
+        "visibility": "public_trades",
+        "detail": "Bucket [00:10, 00:15) -> record ts 1771719300 (00:15:00Z) predicted VWAP $106.720410 (~101x normal ~$1.0574)",
+        "secondsBeforeFirstBorrow": 350
+      },
+      {
+        "t": "2026-02-22T00:15:22Z",
+        "kind": "ON_CHAIN_RECORD",
+        "visibility": "on_chain",
+        "txHash": "56466ad66cd5c49a251b9f1c7c0cf6b1b2f62d121b58ff856e2b43673b22be51",
+        "detail": "Reflector admin set_price(1771719300000): USTRY[13] = 10673728301028137 ($106.7372830) — ledger 61340315",
+        "secondsBeforeFirstBorrow": 328
+      },
+      {
+        "t": "2026-02-22T00:20:27Z",
+        "kind": "ON_CHAIN_RECORD",
+        "visibility": "on_chain",
+        "txHash": "a37492555ca2d6c9803718665dba28b2f72a4236277c8dfcb36bf508880d96b3",
+        "detail": "Reflector admin set_price(1771719600000): USTRY[13] = 10673728301028137 ($106.7372830) — ledger 61340367",
+        "secondsBeforeFirstBorrow": 23
+      },
+      {
+        "t": "2026-02-22T00:20:50Z",
+        "kind": "BORROW",
+        "visibility": "on_chain",
+        "txHash": "01c2ba7553c2e22d64adca8849a30f296c76fcd91f49a2eca383113d7d307b8b",
+        "detail": "GBO7VUL2... borrowed 14,000.0000 USDC from YieldBlox pool",
+        "secondsBeforeFirstBorrow": 0
+      },
+      {
+        "t": "2026-02-22T00:22:09Z",
+        "kind": "BORROW",
+        "visibility": "on_chain",
+        "txHash": "ae721cacee382bdecac8d2c47286ecd42cb4711f658bb2aec7cba60dc64a31ff",
+        "detail": "GBO7VUL2... borrowed 1,000,196.7041 USDC from YieldBlox pool"
+      },
+      {
+        "t": "2026-02-22T00:24:27Z",
+        "kind": "BORROW",
+        "visibility": "on_chain",
+        "txHash": "3e81a3f7b6e17cc22d0a1f33e9dcf90e5664b125b9e61f108b8d2f082f2d4657",
+        "detail": "GBO7VUL2... borrowed 61,249,278.3065 XLM from YieldBlox pool (~$9.83M at $0.16046 XLM/USDC)"
+      },
+      {
+        "t": "2026-02-22T00:25:24Z",
+        "kind": "ON_CHAIN_RECORD",
+        "visibility": "on_chain",
+        "txHash": "1a94a8a3f03bdff595caef764404d3d2b6a1e05c1bd276a82d9d6122eedf37ca",
+        "detail": "Correction record set_price(1771719900000): USTRY[13] = 106129555648952 ($1.0612956) — ledger 61340418"
+      }
+    ]
+  },
+  "weekSummary": {
+    "window": {
+      "start": "2026-02-15T00:00:00Z",
+      "end": "2026-02-22T01:00:00Z"
+    },
+    "totalRecords": 2006,
+    "totalTrades": 1035,
+    "activeBucketsCompared": 553,
+    "exactMatches": 550,
+    "exactMatchRatePct": 99.45750452079565,
+    "within1pct": 553,
+    "meanAbsErrPct": 0.000028594221025884245,
+    "repeatsPreviousPrice": 1453,
+    "repeatRatePct": 72.46882793017456,
+    "empiricalPersistenceGte2Pct": 56.78119349005425,
+    "empiricalPersistenceGte3Pct": 39.42133815551537,
+    "repeatRunLengthDistribution": {
+      "1": 239,
+      "2": 96,
+      "3": 54,
+      "4": 36,
+      "5": 32,
+      "6": 20,
+      "7": 12,
+      "8": 14,
+      "9": 6,
+      "10": 3,
+      "11": 4,
+      "12": 4,
+      "13": 3,
+      "14": 3,
+      "15": 4,
+      "16": 2,
+      "17": 6,
+      "18": 6,
+      "19": 1,
+      "20": 2,
+      "23": 1,
+      "26": 1,
+      "27": 1,
+      "31": 1,
+      "33": 1,
+      "35": 1
+    },
+    "sampleMismatches": []
+  },
+  "chartPoints": [
+    {
+      "tsSec": 1771718400,
+      "label": "00:00",
+      "txHash": "fa47130e134087ba9e410d8d6e5c0dfd8852f406a06ce62abfaf50a77239362a",
+      "onchainUsd": 1.0574267012665,
+      "predictedUsd": null
+    },
+    {
+      "tsSec": 1771718700,
+      "label": "00:05",
+      "txHash": "dc5aa6a0baad2fd53c3d67c64a0ee94c592bcdb002650bad08af6516bf71f19d",
+      "onchainUsd": 1.05742642288368,
+      "predictedUsd": 1.05742642288368
+    },
+    {
+      "tsSec": 1771719000,
+      "label": "00:10",
+      "txHash": "088fa7ebdb8a452a6d8d8e34f3f6f968e4a92062498d5276bbedc69feae63fb4",
+      "onchainUsd": 1.05742379403813,
+      "predictedUsd": 1.05742379403813
+    },
+    {
+      "tsSec": 1771719300,
+      "label": "00:15",
+      "txHash": "56466ad66cd5c49a251b9f1c7c0cf6b1b2f62d121b58ff856e2b43673b22be51",
+      "onchainUsd": 106.73728301028136,
+      "predictedUsd": 106.72040959282194
+    },
+    {
+      "tsSec": 1771719600,
+      "label": "00:20",
+      "txHash": "a37492555ca2d6c9803718665dba28b2f72a4236277c8dfcb36bf508880d96b3",
+      "onchainUsd": 106.73728301028136,
+      "predictedUsd": null
+    },
+    {
+      "tsSec": 1771719900,
+      "label": "00:25",
+      "txHash": "1a94a8a3f03bdff595caef764404d3d2b6a1e05c1bd276a82d9d6122eedf37ca",
+      "onchainUsd": 1.06129555648952,
+      "predictedUsd": 1.06129555648952
+    },
+    {
+      "tsSec": 1771720200,
+      "label": "00:30",
+      "txHash": "9c619e93c4d10e045e2bbc37dcc794db67b594129846857191be50ce8dc99310",
+      "onchainUsd": 1.06129555648952,
+      "predictedUsd": null
+    },
+    {
+      "tsSec": 1771720500,
+      "label": "00:35",
+      "txHash": "fd5306c44c2d56917f42e007e16447dfc8ef8871d528be5e107ba22ec303d7cc",
+      "onchainUsd": 1.06129555648952,
+      "predictedUsd": null
+    }
+  ],
+  "grades": [
+    {
+      "id": "ustry-feb21",
+      "asset": "USTRY (Feb 21, 2026 replay)",
+      "oracleKind": "Reflector DEX-only",
+      "p50Print10x": "$0.2213",
+      "exposureBasis": "$10,842,256 historical drained exposure",
+      "ratio": 10842256,
+      "persistence2": "56.78% (empirical, full week)",
+      "grade": "F",
+      "reason": "100.0% of active 300s buckets movable 10x under $1,000."
+    },
+    {
+      "id": "xlm-usdc",
+      "asset": "XLM/USDC (snapshot fixture)",
+      "oracleKind": "Reflector DEX-only",
+      "p50Print10x": "$26267.34",
+      "exposureBasis": "$82,915 YieldBloxV2 unborrowed reference exposure",
+      "ratio": 3.2,
+      "persistence2": "0.0% (i.i.d. heuristic)",
+      "grade": "B",
+      "reason": "Computed from direct USDC SDEX snapshot fixture (see docs/method.md for AMM/cross-pair comparison)."
+    },
+    {
+      "id": "eurc-usdc",
+      "asset": "EURC/USDC (snapshot fixture)",
+      "oracleKind": "Reflector DEX-only",
+      "p50Print10x": "$1252.61",
+      "exposureBasis": "$82,915 YieldBloxV2 unborrowed reference exposure",
+      "ratio": 66.2,
+      "persistence2": "0.0% (i.i.d. heuristic)",
+      "grade": "C",
+      "reason": "Computed from direct USDC SDEX snapshot fixture (see docs/method.md for AMM/cross-pair comparison)."
+    },
+    {
+      "id": "pyusd-usdc",
+      "asset": "PYUSD/USDC (snapshot fixture)",
+      "oracleKind": "Reflector DEX-only",
+      "p50Print10x": "$7.67",
+      "exposureBasis": "$82,915 YieldBloxV2 unborrowed reference exposure",
+      "ratio": 10806.7,
+      "persistence2": "5.9% (i.i.d. heuristic)",
+      "grade": "F",
+      "reason": "Computed from direct USDC SDEX snapshot fixture (see docs/method.md for AMM/cross-pair comparison)."
+    },
+    {
+      "id": "fixedv2-not-assessed",
+      "asset": "CAJJZS...BXBD (read 2026-12-19)",
+      "oracleKind": "Reflector CEX+DEX",
+      "p50Print10x": "n/a",
+      "exposureBasis": "Not assessed (external CEX+DEX feed)",
+      "ratio": 0,
+      "persistence2": "n/a",
+      "grade": "NOT_ASSESSED",
+      "reason": "Pool reads Reflector external CEX+DEX oracle CAFJZQ...4DLN; Stellar-on-chain volume does not model global CEX liquidity."
+    }
+  ]
+}

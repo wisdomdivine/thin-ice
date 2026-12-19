@@ -29,6 +29,16 @@ describe("CLI --json schema", () => {
       assert.equal(typeof e.detail, "string");
     }
   });
+
+  it("web/public/report.json replay matches thinice replay yieldblox --json output", () => {
+    const cliOut = execFileSync(process.execPath, ["dist/packages/cli/src/index.js", "replay", "yieldblox", "--json"], {
+      encoding: "utf8",
+    });
+    const report = JSON.parse(fs.readFileSync(path.resolve(process.cwd(), "web/public/report.json"), "utf8"));
+    assert.deepEqual(report.replay, JSON.parse(cliOut));
+    assert.equal(report.meta.mode, "snapshot");
+    assert.ok(report.chartPoints.length >= 6);
+  });
 });
 
 describe("fixture integrity (SHA-256)", () => {

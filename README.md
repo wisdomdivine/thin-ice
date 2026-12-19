@@ -16,16 +16,18 @@ Price guards like CrossCheck and Parallax refuse a bad price at read time. **Thi
 npm ci && npm run demo
 ```
 
-Replays the Feb 22, 2026 YieldBlox exploit from pinned fixtures in `fixtures/`, prints the Reflector 300s VWAP reproduction, the Feb 15–21 daily `print_to_move_10x` table, and the alert timeline.
+Replays the Feb 22, 2026 YieldBlox exploit from SHA-256-verified pinned fixtures in `fixtures/`, prints the Reflector 300s VWAP reproduction, the Feb 15–21 daily `print_to_move_10x` table, and the timeline split between `[public_trades]` and `[on_chain]`.
 
 ### Other Commands
 
 ```bash
-npm test                                    # golden BigInt & VWAP accuracy tests
+npm test                                    # 17/17 tests across 6 suites
 npm run demo:live                           # live 24h metrics for XLM, USDC, EURC, USTRY
 npm run thinice -- replay yieldblox --json  # JSON replay report
 npm run thinice -- scan <POOL_ID>           # address-based read-only Blend V2 scan (redacted locally)
 npm run thinice -- scan <POOL_ID> --full    # show full pool address locally (do not publish)
+node scripts/generate-web-report.mjs        # regenerate web/public/report.json from CLI + fixtures
+npm run web                                 # run static dashboard locally (zero CDN dependencies)
 ```
 
 ---
@@ -34,32 +36,43 @@ npm run thinice -- scan <POOL_ID> --full    # show full pool address locally (do
 
 | Criterion | Evidence in this repo |
 |---|---|
-| **Working Product (30)** | `npm ci && npm run demo` runs offline from pinned fixtures in under 5s; `npm run demo:live` and `thinice scan <pool-id>` run read-only against Stellar Mainnet (Protocol 30, `@stellar/stellar-sdk@17.4.0`). |
-| **Innovation (25)** | First Stellar tool modeling Reflector's exact 300s `getVWAP` formula to compute `print_to_move(k) = Q * (k - 1)` against pool exposure (`max_drain_usd`), **replayed** on the real YieldBlox incident. |
-| **Market Fit (25)** | Built for Blend V2 pool operators, risk curators, and auditors deciding which assets can safely serve as collateral before listing. |
-| **Code Quality (20)** | Strict TypeScript, frozen `contracts/types.ts`, zero API keys, golden tests (`packages/engine/src/engine.test.ts`), GitHub Actions CI (`.github/workflows/ci.yml`), responsible disclosure policy (`SECURITY.md`). |
+| **Working Product (30)** | `npm ci && npm run demo` runs offline in `<1s`; `.github/workflows/ci.yml` includes a `fresh-clone-check` job; `npm run thinice -- scan <POOL_ID>` runs read-only against mainnet (Protocol 30, `@stellar/stellar-sdk@17.4.0`). |
+| **Innovation (25)** | Full-week reproduction of Reflector `CALI2BY...` (`fixtures/reflector_week_2026_02_15.json`): **`550/553` (`99.46%`) exact 14-decimal integer matches**, MAE `0.0000286%`. Replaces naive i.i.d. persistence with empirical repeat-run distribution (`P(N>=2) = 56.78%`, longest run `35` periods). |
+| **Market Fit (25)** | Built for Blend V2 pool operators, risk curators, and auditors. `NOT_ASSESSED` guard prevents mis-grading CEX+DEX oracles (`classifyReserveGrade()` in `packages/blend/src/index.ts`). |
+| **Code Quality (20)** | Strict TypeScript, frozen `contracts/types.ts`, zero API keys, `17/17` tests (`engine.test.ts`, `blend.test.ts`, `cli.test.ts` including SHA-256 fixture integrity and CLI-vs-`report.json` equality), mutation test verified, `SECURITY.md`. |
 
 ---
 
 ## Verified On-Chain References (YieldBlox, Feb 2026)
 
 - **Pool:** `CCCCIQSDILITHMM7PBSLVDT5MISSY7R26MNZXCX4H7J5JQ5FPIYOGYFS` (Blend V2)
-- **Oracle:** `CALI2BYU2JE6WVRUFYTS6MSBNEHGJ35P4AVCZYF3B6QOE3QKOB2PLE6M` (Reflector Stellar DEX, 14 decimals, 300s) via aggregator `CD74A3C54EKUVEGUC6WNTUPOTHB624WFKXN3IYTFJGX3EHXDXHCYMXXR` (7 decimals)
+- **Oracle:** `CALI2BYU2JE6WVRUFYTS6MSBNEHGJ35P4AVCZYF3B6QOE3QKOB2PLE6M` (Reflector Stellar DEX, 14 decimals, 300s, admin `GC2M2UTZ57GSENZBTPMLPB6QSAL2USIPHMXSUCT2I3V24GYWF3EI6RFA`) via aggregator `CD74A3C54EKUVEGUC6WNTUPOTHB624WFKXN3IYTFJGX3EHXDXHCYMXXR` (7 decimals)
 - **Offer tx:** `09e1a9d1197c9bf0af4e87da328c4f2d5eb49b487630aa61991fb5c1c4637cdb` (ledger `61339940`, `2026-02-21T23:38:51Z`)
-- **Reflector `set_price` update txs (directly verified on Horizon):** `56466ad66cd5c49a251b9f1c7c0cf6b1b2f62d121b58ff856e2b43673b22be51` (`00:15:22Z`, ledger `61340315`, `ts=1771719300000`, `USTRY[13] = 10673728301028137` — carries bucket `[00:10, 00:15)`), `a37492555ca2d6c9803718665dba28b2f72a4236277c8dfcb36bf508880d96b3` (`00:20:27Z`, ledger `61340367`, `ts=1771719600000`, repeats `10673728301028137` across empty `[00:15, 00:20)`).
+- **Reflector `set_price` txs:** `56466ad66cd5c49a251b9f1c7c0cf6b1b2f62d121b58ff856e2b43673b22be51` (`00:15:22Z`, ledger `61340315`, `ts=1771719300000`, `USTRY[13] = 10673728301028137`), `a37492555ca2d6c9803718665dba28b2f72a4236277c8dfcb36bf508880d96b3` (`00:20:27Z`, ledger `61340367`, repeats `10673728301028137`), `1a94a8a3f03bdff595caef764404d3d2b6a1e05c1bd276a82d9d6122eedf37ca` (`00:25:24Z`, ledger `61340418`, corrects to `106129555648952`)
 - **Borrow txs:** `01c2ba7553c2e22d64adca8849a30f296c76fcd91f49a2eca383113d7d307b8b` (`14,000 USDC`), `ae721cacee382bdecac8d2c47286ecd42cb4711f658bb2aec7cba60dc64a31ff` (`1,000,196.7041 USDC`), `3e81a3f7b6e17cc22d0a1f33e9dcf90e5664b125b9e61f108b8d2f082f2d4657` (`61,249,278.3065 XLM`).
-
-See [docs/method.md](docs/method.md) for exact provenance labels (verified on-chain vs reproduced vs third-party vs heuristic).
 
 ---
 
-## Limits & What Is a Heuristic
+## Dashboard Data Provenance
 
-- **Heuristic:** Letter grades (`A–F`) on `exploitability = max_drain_usd / max(p50_print_10x, 1)` and alert labels (`EXTREME_OFFER`, `WASH_PRINT`, `PREDICTED_RECORD_JUMP`). Reserves not backed by a verified Reflector Stellar-DEX-only oracle (`CALI2BY...`) are marked **`NOT_ASSESSED`**.
-- **Pool scan is address-based:** `backstopV2.reward_zone()` currently returns `[]` and `factoryV2` exposes `is_pool(addr)` rather than `get_all_pools()`.
-- **Live data scope:** `metric` and `scan` aggregate **SDEX + Classic AMM LPs** (Horizon), **cross-pair `asset/XLM`** 300s volume, and **Aqua AMM** 24h average per-bucket volume (`amm-api.aqua.network/pools/`, uniform approximation). Sushi Soroban swap events are not yet indexed.
-- **Claim precision:** This repo shows the Feb 2026 YieldBlox exploit **replayed** from public data — it does not claim what an undeployed tool "would have prevented."
-- **Retention:** Public Horizon omits `result_meta_xdr` and public Soroban RPC prunes after ~7 days; the Feb 2026 replay uses SHA-256-verified pinned fixtures in `fixtures/MANIFEST.sha256`.
+All three tabs (`Timeline`, `Daily Print-to-Move`, `Grades`) read `web/public/report.json`, generated strictly by:
+
+```bash
+node scripts/generate-web-report.mjs
+```
+
+`cli.test.ts` asserts `web/public/report.json` matches `thinice replay yieldblox --json`. The dashboard uses **zero CDN fonts**, **zero API keys**, and **zero live pool addresses**.
+
+---
+
+## Limits
+
+- **Carry-forward mechanism:** Empty-bucket price repetition is **observed on-chain** (`1,453/2,005` updates, `72.47%`); the exact mechanism was **not found in `reflector-node` `master` source** for `ContractTypes.ORACLE`.
+- **Replayed, not claimed prevented:** This repo shows the Feb 2026 YieldBlox exploit **replayed** from public data; it does not claim what an undeployed tool "would have prevented."
+- **Active Blend V2 pool discovery:** DefiLlama reports **`$99.1M` TVL** on `Blend Pools V2`, while `backstopV2.reward_zone()` returns `[]` and `factoryV2` lacks `get_all_pools()`. `thinice scan <POOL_ID>` is **address-based**.
+- **AMM scope:** Live `metric` and `scan` combine Horizon SDEX + Classic LPs, cross-pair `asset/XLM` 300s volume, and Aqua AMM **24h average** volume spread uniformly across buckets. Sushi Soroban swaps are not yet indexed.
+- **`EXTREME_OFFER_NEW` holdout:** No historical order-book holdout exists yet. Snapshots run every 15 minutes on the separate `orderbook-log` branch (`.github/workflows/record-orderbook.yml`).
+- **Heuristic labels:** Letter grades (`A–F`) depend on the exposure basis shown on each row; non-DEX-only oracles return `NOT_ASSESSED`.
 - **Disclosure:** Per [SECURITY.md](SECURITY.md), this repo never publishes a ranked list of exploitable live pools.
 
 ## License
