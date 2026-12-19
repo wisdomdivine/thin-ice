@@ -28,13 +28,15 @@ jobs:
   fresh-clone-check:
     runs-on: ubuntu-latest
     steps:
+      - uses: actions/checkout@v4
+        with:
+          path: clean-clone
       - uses: actions/setup-node@v4
         with:
           node-version: "22"
-      - name: Clone into clean directory and run demo
+      - name: Run build, tests, and demo in clean checkout
+        working-directory: clean-clone
         run: |
-          git clone --depth 1 https://github.com/wisdomdivine/thin-ice.git /tmp/thin-ice-clean
-          cd /tmp/thin-ice-clean
           npm ci
           npm run build
           npm test
