@@ -8,6 +8,11 @@ import type {
 
 export const TARGET_DECIMALS = 14;
 export const REFLECTOR_RESOLUTION_SEC = 300;
+/**
+ * Minimum per-side trade volume (100 stroops = 0.0000100) required by Reflector.
+ * Source: reflector-stellar-connector/src/asset-volumes-accumulator.js:3,26-27
+ */
+export const MIN_VOLUME_STROOPS = 100n;
 export const REFLECTOR_DEX_MAINNET = "CALI2BYU2JE6WVRUFYTS6MSBNEHGJ35P4AVCZYF3B6QOE3QKOB2PLE6M";
 export const YIELDBLOX_POOL_MAINNET = "CCCCIQSDILITHMM7PBSLVDT5MISSY7R26MNZXCX4H7J5JQ5FPIYOGYFS";
 export const YIELDBLOX_ORACLE_AGG = "CD74A3C54EKUVEGUC6WNTUPOTHB624WFKXN3IYTFJGX3EHXDXHCYMXXR";
@@ -95,11 +100,14 @@ export function persistenceProbability(emptyBucketRate: number, consecutivePerio
 export function bucketizeTrades(trades: RawTrade[], resolutionSec: number = REFLECTOR_RESOLUTION_SEC): Bucket[] {
   const map = new Map<number, { base: bigint; quote: bigint; usd: number; count: number }>();
   for (const t of trades) {
+    const base = toStroops(t.base_amount);
+    const quote = toStroops(t.counter_amount);
+    if (base < MIN_VOLUME_STROOPS || quote < MIN_VOLUME_STROOPS) continue;
     const tsSec = Math.floor(Date.parse(t.ledger_close_time) / 1000);
     const t0 = floorToBucket(tsSec, resolutionSec);
     const prev = map.get(t0) ?? { base: 0n, quote: 0n, usd: 0, count: 0 };
-    prev.base += toStroops(t.base_amount);
-    prev.quote += toStroops(t.counter_amount);
+    prev.base += base;
+    prev.quote += quote;
     prev.usd += Number(t.counter_amount);
     prev.count += 1;
     map.set(t0, prev);

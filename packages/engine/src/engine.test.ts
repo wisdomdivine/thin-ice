@@ -33,18 +33,34 @@ describe("Reflector VWAP golden vectors", () => {
     assert.equal(getVWAP(100n, 0n, 14), 0n);
   });
 
-  it("reproduces the YieldBlox attack bucket VWAP within 0.02% offline from pinned fixtures", () => {
+  it("reproduces the YieldBlox attack bucket VWAP identically (0% error) offline with MIN_VOLUME=100 stroops", () => {
     const trades = JSON.parse(fs.readFileSync(path.join(FIXTURES_DIR, "ustry_trades_window.json"), "utf8")) as RawTrade[];
     const t5t6 = JSON.parse(fs.readFileSync(path.join(FIXTURES_DIR, "detectability_t5_t6.json"), "utf8"));
     const replay = replayYieldBlox(trades, t5t6.t5Days);
 
-    assert.ok(Math.abs(replay.errorPct) <= 0.02, `Expected |errorPct| <= 0.02, got ${replay.errorPct}`);
-    assert.equal(replay.predictedPrice, "10672040959282194");
+    assert.equal(replay.errorPct, 0);
+    assert.equal(replay.predictedPrice, "10673728301028137");
     assert.equal(replay.daily.length, 7);
     assert.ok(replay.daily.every((d) => d.pctBucketsUnder1k === 100));
     assert.ok(replay.timeline.length >= 8);
     assert.ok(replay.timeline.some((e) => e.kind === "PREDICTED_RECORD_JUMP" && e.visibility === "public_trades"));
     assert.ok(replay.timeline.some((e) => e.kind === "ON_CHAIN_RECORD" && e.visibility === "on_chain"));
+  });
+
+  it("matches 553/553 (100%) active Reflector set_price records across the full week to all 14 decimal digits", () => {
+    const week = JSON.parse(fs.readFileSync(path.join(FIXTURES_DIR, "reflector_week_2026_02_15.json"), "utf8"));
+    const trades = JSON.parse(fs.readFileSync(path.join(FIXTURES_DIR, "ustry_trades_week.json"), "utf8")) as RawTrade[];
+    const buckets = new Map(bucketizeTrades(trades, 300).map((b) => [b.t0, b]));
+    let compared = 0;
+    let exact = 0;
+    for (const r of week.records) {
+      const b = buckets.get(r.setPriceTsSec - 300);
+      if (!b || BigInt(b.baseVolume) === 0n) continue;
+      compared++;
+      if (getVWAP(BigInt(b.quoteVolume), BigInt(b.baseVolume), 14).toString() === r.ustryPrice14) exact++;
+    }
+    assert.equal(compared, 553);
+    assert.equal(exact, 553);
   });
   it("floors timestamps to 300s period start and maps the 00:10:21Z wash trade into [1771719000, 1771719300)", () => {
     const washSec = Math.floor(Date.parse("2026-02-22T00:10:21Z") / 1000);

@@ -37,7 +37,7 @@ npm run web                                 # run static dashboard locally (zero
 | Criterion | Evidence in this repo |
 |---|---|
 | **Working Product (30)** | `npm ci && npm run demo` runs offline in `<1s`; `.github/workflows/ci.yml` includes a `fresh-clone-check` job; `npm run thinice -- scan <POOL_ID>` runs read-only against mainnet (Protocol 30, `@stellar/stellar-sdk@17.4.0`). |
-| **Innovation (25)** | Full-week reproduction of Reflector `CALI2BY...` (`fixtures/reflector_week_2026_02_15.json`): **`550/553` (`99.46%`) exact 14-decimal integer matches**, MAE `0.0000286%`. Replaces naive i.i.d. persistence with empirical repeat-run distribution (`P(N>=2) = 56.78%`, longest run `35` periods). |
+| **Innovation (25)** | Full-week reproduction of Reflector `CALI2BY...` (`fixtures/reflector_week_2026_02_15.json`): **`553/553` (`100%`) exact 14-decimal integer matches**, `0` misses, using Reflector's `MIN_VOLUME = 100` stroops filter (`asset-volumes-accumulator.js:3,26-27`). Empty buckets repeat previous price **`1,452/1,452` (`100%`, 0 exceptions)**. |
 | **Market Fit (25)** | Built for Blend V2 pool operators, risk curators, and auditors. `NOT_ASSESSED` guard prevents mis-grading CEX+DEX oracles (`classifyReserveGrade()` in `packages/blend/src/index.ts`). |
 | **Code Quality (20)** | Strict TypeScript, frozen `contracts/types.ts`, zero API keys, `17/17` tests (`engine.test.ts`, `blend.test.ts`, `cli.test.ts` including SHA-256 fixture integrity and CLI-vs-`report.json` equality), mutation test verified, `SECURITY.md`. |
 

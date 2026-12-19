@@ -1,14 +1,14 @@
 {
   "meta": {
-    "generatedAt": "2026-12-19T09:31:58.331Z",
-    "gitCommit": "530dd68",
+    "generatedAt": "2026-12-19T09:36:49.943Z",
+    "gitCommit": "6053b2f",
     "manifestSha256": "36d64f50b4735bfeaaa913165caf197a2390f08126bffc2bf877dd2a52008b3d",
     "mode": "snapshot"
   },
   "replay": {
-    "predictedPrice": "10672040959282194",
+    "predictedPrice": "10673728301028137",
     "onchainPrice": "10673728301028137",
-    "errorPct": -0.015808363285592486,
+    "errorPct": -1.3313862143027526e-14,
     "daily": [
       {
         "date": "2026-02-15",
@@ -73,7 +73,7 @@
         "t": "2026-02-22T00:15:00Z",
         "kind": "PREDICTED_RECORD_JUMP",
         "visibility": "public_trades",
-        "detail": "Bucket [00:10, 00:15) -> record ts 1771719300 (00:15:00Z) predicted VWAP $106.720410 (~101x normal ~$1.0574)",
+        "detail": "Bucket [00:10, 00:15) -> record ts 1771719300 (00:15:00Z) predicted VWAP $106.737283 (~101x normal ~$1.0574)",
         "secondsBeforeFirstBorrow": 350
       },
       {
