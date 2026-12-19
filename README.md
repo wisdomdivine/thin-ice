@@ -93,7 +93,10 @@ USTRY's collateral factor was set to `0` after the incident; its Feb 21 grade in
 
 ---
 
-## Oracle Watch
+## Oracle Watch vs Trade Watch
+
+- **`thinice watch <CODE:ISSUER>`** monitors **public SDEX trades and offers** (early signals before the 300s oracle record is written: `EXTREME_OFFER_NEW`, `WASH_PRINT`, `PREDICTED_RECORD_JUMP`).
+- **`thinice oracle watch`** monitors **published Reflector admin `set_price` records** (record-based alerts after the oracle commits: `JUMP`, `DEVIATION`, `ORACLE_LIVENESS`, `RECORD_CORRECTED`, `STALE_PRICE_PERSISTS`, plus `info`-level `UNEXPLAINED_CHANGE` and `THIN_BUCKET`). Default `--min-severity` is **`warning`**.
 
 `thinice oracle watch` polls Reflector admin `GC2M2UTZ...` every 30s for new `set_price` transactions (supports both `v1` flat arrays and `v2` `PriceUpdate { mask, prices }`, optional SSE mode noted in docs), deduplicates on `(asset, record ts)`, and emits JSONL alerts matching [docs/alert.schema.json](docs/alert.schema.json). See [docs/ORACLE_FACTS.md](docs/ORACLE_FACTS.md) and [docs/LISTING_GUIDE.md](docs/LISTING_GUIDE.md).
 

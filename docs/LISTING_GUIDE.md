@@ -43,7 +43,7 @@ node scripts/summarize-live-log.mjs logs/oracle-watch.jsonl
 
 When a `JUMP` (critical) or sustained `DEVIATION` alert fires for a reserve with `cF > 0`:
 1. Verify the `record.txHash` and `bucket.usdVolume` against Horizon/Stellar Lab.
-2. **Pool admin option:** consider calling `set_status(On_Ice)` on the Blend V2 pool. Per [Blend Pool Status docs](https://docs.blend.capital/tech-overview/pools#pool-status), borrowing is disabled while a pool is `On-Ice`.
+2. **Pool admin option:** consider calling **`set_status(2)` (`Admin_On_Ice`)** on the Blend V2 pool (requires `< 75%` of backstop deposits queued for withdrawal; see [`docs/SPIKE_D_REPORT.md`](SPIKE_D_REPORT.md)). Per [Blend Pool Management docs](https://docs.blend.capital/pool-creators/pool-management), borrowing is disabled while a pool is `On-Ice`.
 3. Investigate whether the print reflects an external market move or a wash trade before re-enabling normal operations.
 
 ## Limits
