@@ -23,6 +23,7 @@ This document summarizes what Thin Ice reproduced exactly on the Stellar DEX ora
 2. **Concentrated and stableswap pools (`aqua-pool-provider.js`, `sushi-pool-provider.js`):** Are `calculateConcentratedPrice` / `calculatePrice` and `calculatePoolVolumes` applied to live `PYUSD/USDC`, `EURC/USDC`, and `XLM/USDC` pools at each ledger close, and is there a deterministic way to archive or replay those 300s snapshots without running a full node?
 3. **Cross-asset routing (`crossAssets`):** Which cross assets are currently enabled for `CALI2BY...` (for example `XLM`), and how are cross-pair volumes converted and summed with direct `*/USDC` volumes in the final VWAP numerator/denominator?
 4. **Minimum volume and carry-forward rules:** Has `MIN_VOLUME = 100` stroops changed since Feb 2026? Also, where in `reflector-node` is the empty-bucket carry-forward behavior implemented (we observed `1,452/1,452` repeats on-chain for `USTRY`, but did not locate the mechanism in `reflector-node` `master`)?
+5. **Feb 2026 price sources for `EURC` and `PYUSD`:** Which exact price sources (direct `*/USDC` SDEX, cross-pair `*/XLM`, Classic LP, Aqua, or SushiSwap pools) fed the `EURC` and `PYUSD` records on `CALI2BY...` during Feb 15-22, 2026?
 
 ## How to Reproduce
 

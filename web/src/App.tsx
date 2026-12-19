@@ -246,7 +246,7 @@ export function App() {
               className="space-y-5"
             >
               <p className="text-[13.5px] text-[#6B7280]">
-                Full-week check: {report.weekSummary.exactMatches}/{report.weekSummary.activeBucketsCompared} exact 14-decimal matches ({report.weekSummary.exactMatchRatePct.toFixed(2)}%), MAE {report.weekSummary.meanAbsErrPct.toFixed(6)}%. Same-week Feb 15-21 controls (SDEX+Classic LP, 288 max 300s buckets/day):
+                Full-week check: {report.weekSummary.exactMatches}/{report.weekSummary.activeBucketsCompared} exact 14-decimal matches ({report.weekSummary.exactMatchRatePct.toFixed(2)}%), MAE {report.weekSummary.meanAbsErrPct.toFixed(6)}%. Same-week Feb 15-21 controls (direct USDC pair only, SDEX+Classic LP, 288 max 300s buckets/day): <span className="font-medium text-[#1E2433]">XLM is the healthy control</span>; the clearest contrast in February is USTRY vs XLM. EURC and PYUSD exclude cross-pair and AMM volume that Reflector counts (upper bound on fragility).
               </p>
 
               <div className="overflow-x-auto rounded-xl border border-[#ECEEF2] bg-white">
@@ -255,9 +255,9 @@ export function App() {
                     <tr>
                       <th className="px-4 py-3 font-medium">Date</th>
                       <th className="px-4 py-3 font-medium">USTRY p50 10x (active)</th>
-                      <th className="px-4 py-3 font-medium">XLM p50 10x (active)</th>
-                      <th className="px-4 py-3 font-medium">EURC p50 10x (active)</th>
-                      <th className="px-4 py-3 font-medium">PYUSD p50 10x (active)</th>
+                      <th className="px-4 py-3 font-medium">XLM p50 10x (healthy control)</th>
+                      <th className="px-4 py-3 font-medium">EURC* (direct USDC only)</th>
+                      <th className="px-4 py-3 font-medium">PYUSD* (direct USDC only)</th>
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-[#ECEEF2]">
@@ -281,6 +281,9 @@ export function App() {
                   </tbody>
                 </table>
               </div>
+              <p className="text-[12px] text-[#6B7280]">
+                *EURC and PYUSD: direct USDC pair only; excludes cross-pair and AMM volume that Reflector counts; upper bound on fragility.
+              </p>
 
               <div className="flex flex-col gap-3">
                 {report.replay.daily.map((d, i) => (
