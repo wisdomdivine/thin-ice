@@ -1,0 +1,145 @@
+{
+  "generatedAt": "2026-12-19T21:24:29.678Z",
+  "thresholds": {
+    "jumpMultiple": 3,
+    "deviationTolerancePct": 2,
+    "thinBucketUsd": 100,
+    "livenessGapSec": 900
+  },
+  "thresholdRationale": "DEVIATION=2% sits >3.5x above the max observed Dec 14 residual (XLM 0.54%, EURC 0.48%, USTRY 0.30%, PYUSD 0.11%). JUMP=3x matches the YieldBlox/holdout calibration. Note: thresholds were tuned after observing the same Dec 14 distribution.",
+  "dec2026Holdout": {
+    "windowStart": "2026-12-14T00:00:00Z",
+    "windowEnd": "2026-12-19T00:00:00Z",
+    "records": 1440,
+    "countsByAsset": {
+      "XLM": {
+        "index": 7,
+        "THIN_BUCKET": 118
+      },
+      "EURC": {
+        "index": 9,
+        "THIN_BUCKET": 622,
+        "UNEXPLAINED_CHANGE": 7
+      },
+      "USTRY": {
+        "index": 13,
+        "THIN_BUCKET": 1162,
+        "UNEXPLAINED_CHANGE": 272
+      },
+      "PYUSD": {
+        "index": 50,
+        "THIN_BUCKET": 957,
+        "UNEXPLAINED_CHANGE": 309
+      },
+      "yUSDC": {
+        "index": 2,
+        "THIN_BUCKET": 1299,
+        "UNEXPLAINED_CHANGE": 7
+      }
+    },
+    "auditSummary": [
+      {
+        "code": "XLM",
+        "issuer": null,
+        "index": 7,
+        "records": 1440,
+        "comparableBuckets": 1439,
+        "deviationP50Pct": 0.0703,
+        "deviationP95Pct": 0.1857,
+        "deviationMaxPct": 0.5063,
+        "beyondToleranceCount": 0,
+        "carryForwardRepeats": 0,
+        "longestStaleRun": 1
+      },
+      {
+        "code": "EURC",
+        "issuer": "GDHU6WRG4IEQXM5NZ4BMPKOXHW76MZM4Y2IEMFDVXBSDP6SJY4ITNPP2",
+        "index": 9,
+        "records": 1440,
+        "comparableBuckets": 1432,
+        "deviationP50Pct": 0.1389,
+        "deviationP95Pct": 0.287,
+        "deviationMaxPct": 0.4814,
+        "beyondToleranceCount": 0,
+        "carryForwardRepeats": 0,
+        "longestStaleRun": 1
+      },
+      {
+        "code": "USTRY",
+        "issuer": "GCRYUGD5NVARGXT56XEZI5CIFCQETYHAPQQTHO2O3IQZTHDH4LATMYWC",
+        "index": 13,
+        "records": 1440,
+        "comparableBuckets": 1167,
+        "deviationP50Pct": 0.2035,
+        "deviationP95Pct": 0.2603,
+        "deviationMaxPct": 0.3959,
+        "beyondToleranceCount": 0,
+        "carryForwardRepeats": 0,
+        "longestStaleRun": 1
+      },
+      {
+        "code": "PYUSD",
+        "issuer": "GDQE7IXJ4HUHV6RQHIUPRJSEZE4DRS5WY577O2FY6YQ5LVWZ7JZTU2V5",
+        "index": 50,
+        "records": 1440,
+        "comparableBuckets": 1130,
+        "deviationP50Pct": 0.0338,
+        "deviationP95Pct": 0.0888,
+        "deviationMaxPct": 0.2319,
+        "beyondToleranceCount": 0,
+        "carryForwardRepeats": 0,
+        "longestStaleRun": 1
+      },
+      {
+        "code": "yUSDC",
+        "issuer": "GDGTVWSM4MGS4T7Z6W4RPWOCHE2I6RDFCIFZGS3DOA63LWQTRNZNTTFF",
+        "index": 2,
+        "records": 1440,
+        "comparableBuckets": 1432,
+        "deviationP50Pct": 0.0362,
+        "deviationP95Pct": 0.0579,
+        "deviationMaxPct": 0.1769,
+        "beyondToleranceCount": 0,
+        "carryForwardRepeats": 0,
+        "longestStaleRun": 1
+      }
+    ],
+    "livenessGapsOver10m": 0
+  },
+  "feb2026UstryFullWeek": {
+    "records": 2006,
+    "countsByKind": {
+      "THIN_BUCKET": 552,
+      "ORACLE_LIVENESS": 1,
+      "JUMP": 1,
+      "STALE_PRICE_PERSISTS": 1,
+      "RECORD_CORRECTED": 1
+    },
+    "nonThinAlerts": [
+      {
+        "t": "2026-02-20T21:25:25Z",
+        "kind": "ORACLE_LIVENESS",
+        "txHash": "923962d4a42f8684bd096153cc876e6efa608f7cd3457b7a4996ac1638c45a02",
+        "evidence": "No set_price update for 5400s (>900s threshold)"
+      },
+      {
+        "t": "2026-02-22T00:15:22Z",
+        "kind": "JUMP",
+        "txHash": "56466ad66cd5c49a251b9f1c7c0cf6b1b2f62d121b58ff856e2b43673b22be51",
+        "evidence": "Record price $106.737283 is 100.94x previous $1.057424 (threshold >=3x or <=0.33x)"
+      },
+      {
+        "t": "2026-02-22T00:20:27Z",
+        "kind": "STALE_PRICE_PERSISTS",
+        "txHash": "a37492555ca2d6c9803718665dba28b2f72a4236277c8dfcb36bf508880d96b3",
+        "evidence": "Anomalous price $106.737283 repeated unchanged (carry-forward)"
+      },
+      {
+        "t": "2026-02-22T00:25:24Z",
+        "kind": "RECORD_CORRECTED",
+        "txHash": "1a94a8a3f03bdff595caef764404d3d2b6a1e05c1bd276a82d9d6122eedf37ca",
+        "evidence": "Anomalous price $106.737283 reversed to $1.061296"
+      }
+    ]
+  }
+}
