@@ -63,6 +63,8 @@ node scripts/generate-web-report.mjs
 
 `cli.test.ts` asserts `web/public/report.json` matches `thinice replay yieldblox --json`. The dashboard uses **zero CDN fonts**, **zero API keys**, and **zero live pool addresses**.
 
+![Thin Ice dashboard](docs/screenshots/timeline.png)
+
 ---
 
 ## Limits
