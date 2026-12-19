@@ -3,6 +3,7 @@ import { loadYieldBloxFixtures, fetchLiveAssetStats } from "../../data/src/index
 import { ATTACK_OFFER_TX, FIRST_BORROW_TIME, replayYieldBlox } from "../../engine/src/index.js";
 import { scanBlendPool } from "../../blend/src/index.js";
 import { emitWatchEvent, evaluateWatchSnapshot, pollHorizonOnce } from "./watch.js";
+import { formatListingReport, oneLineError } from "./report.js";
 
 function usage(): void {
   console.log(`Thin Ice - Oracle-manipulation risk radar for Stellar lending pools (read-only)
@@ -29,6 +30,7 @@ function redactPool(id: string, full: boolean): string {
 
 const args = process.argv.slice(2);
 const asJson = args.includes("--json");
+const reportFlag = args.includes("--report");
 const fullFlag = args.includes("--full");
 const replayFlag = args.includes("--replay");
 const onceFlag = args.includes("--once");
@@ -89,15 +91,23 @@ if (cmd === "replay") {
   }
   const results = [];
   for (const a of assets) {
-    results.push(await fetchLiveAssetStats(a, 24));
+    try {
+      results.push(await fetchLiveAssetStats(a, 24));
+    } catch (err) {
+      console.error(`Error fetching metric for ${a}: ${oneLineError(err)}`);
+      process.exit(1);
+    }
   }
-  if (asJson) {
+  if (reportFlag) {
+    console.log(results.map((r) => formatListingReport(r)).join("\n---\n\n"));
+  } else if (asJson) {
     console.log(JSON.stringify(results, null, 2));
   } else {
     console.log("=== THIN ICE: LIVE 24H ASSET ORACLE STATS (SDEX/USDC, 300s) ===");
     for (const r of results) {
+      const noTrades = r.pctEmptyBuckets >= 100 && r.printToMove.k10 === 0 ? " (no trades in 24h window)" : "";
       console.log(
-        `  ${r.asset.padEnd(7)} empty=${r.pctEmptyBuckets.toFixed(1).padStart(5)}%  2x=$${r.printToMove.k2.toFixed(2).padStart(9)}  10x=$${r.printToMove.k10.toFixed(2).padStart(10)}  100x=$${r.printToMove.k100.toFixed(2).padStart(11)}`
+        `  ${r.asset.padEnd(7)} empty=${r.pctEmptyBuckets.toFixed(1).padStart(5)}%  2x=$${r.printToMove.k2.toFixed(2).padStart(9)}  10x=$${r.printToMove.k10.toFixed(2).padStart(10)}  100x=$${r.printToMove.k100.toFixed(2).padStart(11)}${noTrades}`
       );
     }
   }
@@ -146,12 +156,17 @@ if (cmd === "replay") {
     }
     const seen = new Set<string>();
     const pollMs = Math.max(5, Number.isFinite(intervalSec) ? intervalSec : 60) * 1000;
-    await pollHorizonOnce(spec, seen, webhookUrl);
+    try {
+      await pollHorizonOnce(spec, seen, webhookUrl);
+    } catch (err) {
+      console.error(`Error watching ${spec}: ${oneLineError(err)}`);
+      process.exit(1);
+    }
     if (!onceFlag) {
       for (;;) {
         await new Promise((r) => setTimeout(r, pollMs));
         await pollHorizonOnce(spec, seen, webhookUrl).catch((err) => {
-          process.stderr.write(`watch poll error: ${String(err)}\n`);
+          process.stderr.write(`watch poll error: ${oneLineError(err)}\n`);
         });
       }
     }

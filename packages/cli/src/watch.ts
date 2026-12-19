@@ -151,7 +151,10 @@ export async function pollHorizonOnce(
     .filter((p) => p > 0)
     .sort((a, b) => a - b);
   const referencePrice = prices.length > 0 ? prices[Math.floor(prices.length / 2)] : 0;
-  if (referencePrice <= 0) return [];
+  if (referencePrice <= 0) {
+    process.stderr.write(`No trades found for ${code}/USDC\n`);
+    return [];
+  }
 
   const offers: WatchOffer[] = ((offersRes._embedded?.records ?? []) as any[]).map((o) => ({
     id: String(o.id),
