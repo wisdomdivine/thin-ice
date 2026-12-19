@@ -1,8 +1,8 @@
 {
   "meta": {
-    "generatedAt": "2026-12-19T09:39:36.199Z",
-    "gitCommit": "36153af",
-    "manifestSha256": "36d64f50b4735bfeaaa913165caf197a2390f08126bffc2bf877dd2a52008b3d",
+    "generatedAt": "2026-12-19T14:40:55.963Z",
+    "gitCommit": "5e7a998",
+    "manifestSha256": "a6ad89b00610f1fdf2d85f91985d6301f01a4780f98ee027e243f679eba01e6b",
     "mode": "snapshot"
   },
   "replay": {
@@ -131,10 +131,10 @@
     "totalRecords": 2006,
     "totalTrades": 1035,
     "activeBucketsCompared": 553,
-    "exactMatches": 550,
-    "exactMatchRatePct": 99.45750452079565,
+    "exactMatches": 553,
+    "exactMatchRatePct": 100,
     "within1pct": 553,
-    "meanAbsErrPct": 0.000028594221025884245,
+    "meanAbsErrPct": 0,
     "repeatsPreviousPrice": 1453,
     "repeatRatePct": 72.46882793017456,
     "empiricalPersistenceGte2Pct": 56.78119349005425,
@@ -167,7 +167,8 @@
       "33": 1,
       "35": 1
     },
-    "sampleMismatches": []
+    "sampleMismatches": [],
+    "dustRule": "MIN_VOLUME = 100 stroops (reflector-stellar-connector/src/asset-volumes-accumulator.js:3,26-27)"
   },
   "chartPoints": [
     {

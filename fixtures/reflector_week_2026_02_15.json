@@ -7,10 +7,10 @@
     "totalRecords": 2006,
     "totalTrades": 1035,
     "activeBucketsCompared": 553,
-    "exactMatches": 550,
-    "exactMatchRatePct": 99.45750452079565,
+    "exactMatches": 553,
+    "exactMatchRatePct": 100,
     "within1pct": 553,
-    "meanAbsErrPct": 0.000028594221025884245,
+    "meanAbsErrPct": 0,
     "repeatsPreviousPrice": 1453,
     "repeatRatePct": 72.46882793017456,
     "empiricalPersistenceGte2Pct": 56.78119349005425,
@@ -43,7 +43,8 @@
       "33": 1,
       "35": 1
     },
-    "sampleMismatches": []
+    "sampleMismatches": [],
+    "dustRule": "MIN_VOLUME = 100 stroops (reflector-stellar-connector/src/asset-volumes-accumulator.js:3,26-27)"
   },
   "records": [
     {

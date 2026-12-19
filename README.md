@@ -63,13 +63,16 @@ node scripts/generate-web-report.mjs
 
 `cli.test.ts` asserts `web/public/report.json` matches `thinice replay yieldblox --json`. The dashboard uses **zero CDN fonts**, **zero API keys**, and **zero live pool addresses**.
 
-![Thin Ice dashboard](docs/screenshots/timeline.png)
+![Thin Ice Timeline](docs/screenshots/timeline.png)
+![Thin Ice Daily Print-to-Move](docs/screenshots/daily.png)
+![Thin Ice Grades](docs/screenshots/grades.png)
 
 ---
 
 ## Limits
 
-- **Exact vs approximate reproduction:** `USTRY/USDC` (Feb 15-22, 2026, SDEX only) reproduces **`553/553` (100%)** Reflector records to all 14 decimal digits. In the **Dec 5, 2026 out-of-sample check** (`72` `v2 PriceUpdate` records, SDEX only), `PYUSD` (`p50` err `0.0519%`), `XLM` (`0.2648%`), and `USTRY` (`0.4722%`) are **approximate** because Aqua/Soroban AMM & cross-pair swaps now contribute volume; `EURC`'s live index was unverified.
+- **Exact vs approximate reproduction:** Exact 14-decimal reproduction (**`553/553`**, `0` misses) holds for **SDEX-only `USTRY/USDC` (Feb 15-22, 2026)**. In the **Dec 13, 2026 out-of-sample check** (`144` `v2 PriceUpdate { mask, prices }` records, SDEX/LP only, no rule changes), all assets are **approximate** because Aqua/Soroban AMM & cross-pair swaps now contribute volume: `PYUSD` (`0/127` exact, `p50` err **`0.0174%`**), `EURC` (`0/112` exact at verified `idx 9`, `p50` err **`0.0288%`**), `XLM` (`0/48` exact, `p50` err **`0.0981%`**), and `USTRY` (`0/130` exact, `p50` err **`0.1913%`**). Live grades are **volume-based estimates**, not oracle replicas.
+- **Recorder stop date & local option:** `.github/workflows/record-orderbook.yml` runs every 15 minutes until `2026-12-28` (`orderbook-log` branch, first commit `8c80c2a`). If scheduled GitHub Actions ticks are delayed, load `scripts/com.thinice.orderbook.plist` with `launchctl load` to record locally.
 - **Carry-forward mechanism:** Empty-bucket price repetition is **observed on-chain** (`1,452/1,452` empty buckets repeated, `0` exceptions); the exact mechanism was **not found in `reflector-node` `master` source** for `ContractTypes.ORACLE`.
 - **Replayed, not claimed prevented:** This repo shows the Feb 2026 YieldBlox exploit **replayed** from public data; it does not claim what an undeployed tool "would have prevented."
 - **Active Blend V2 pool discovery:** DefiLlama reports **`$99.1M` TVL** on `Blend Pools V2`, while `backstopV2.reward_zone()` returns `[]` and `factoryV2` lacks `get_all_pools()`. `thinice scan <POOL_ID>` is **address-based**.

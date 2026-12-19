@@ -12,14 +12,25 @@ jobs:
   snapshot:
     runs-on: ubuntu-latest
     steps:
+      - name: Stop after hackathon deadline (2026-12-28)
+        id: guard
+        run: |
+          if [[ "$(date -u +%Y-%m-%d)" > "2026-12-28" ]]; then
+            echo "stop=true" >> "$GITHUB_OUTPUT"
+            echo "Past stop date 2026-12-28; skipping snapshot."
+          else
+            echo "stop=false" >> "$GITHUB_OUTPUT"
+          fi
       - uses: actions/checkout@v4
+        if: steps.guard.outputs.stop == 'false'
         with:
           ref: main
       - uses: actions/setup-node@v4
+        if: steps.guard.outputs.stop == 'false'
         with:
           node-version: "22"
-      - run: |
-          # Keep main free of data commits: write snapshots to the dedicated `orderbook-log` branch
+      - if: steps.guard.outputs.stop == 'false'
+        run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git fetch origin orderbook-log || true
