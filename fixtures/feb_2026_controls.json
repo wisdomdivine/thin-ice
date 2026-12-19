@@ -1,0 +1,183 @@
+{
+  "source": "https://horizon.stellar.org/trade_aggregations (300s, SDEX+Classic LP)",
+  "capturedAt": "2026-12-19T15:17:56.891Z",
+  "windowStart": "2026-02-15T00:00:00Z",
+  "windowEnd": "2026-02-22T00:00:00Z",
+  "resolutionSec": 300,
+  "assets": {
+    "XLM": [
+      {
+        "date": "2026-02-15",
+        "activeBuckets": 288,
+        "totalBuckets": 288,
+        "usdVolume": 5760113.39,
+        "p50Vol": 9919.2505,
+        "p50Print10x": 89273.25
+      },
+      {
+        "date": "2026-02-16",
+        "activeBuckets": 288,
+        "totalBuckets": 288,
+        "usdVolume": 2814608.69,
+        "p50Vol": 2986.4526,
+        "p50Print10x": 26878.07
+      },
+      {
+        "date": "2026-02-17",
+        "activeBuckets": 288,
+        "totalBuckets": 288,
+        "usdVolume": 1113455.33,
+        "p50Vol": 1347.2625,
+        "p50Print10x": 12125.36
+      },
+      {
+        "date": "2026-02-18",
+        "activeBuckets": 288,
+        "totalBuckets": 288,
+        "usdVolume": 865081.28,
+        "p50Vol": 1171.1254,
+        "p50Print10x": 10540.13
+      },
+      {
+        "date": "2026-02-19",
+        "activeBuckets": 288,
+        "totalBuckets": 288,
+        "usdVolume": 882665.25,
+        "p50Vol": 1427.5566,
+        "p50Print10x": 12848.01
+      },
+      {
+        "date": "2026-02-20",
+        "activeBuckets": 288,
+        "totalBuckets": 288,
+        "usdVolume": 1263714.48,
+        "p50Vol": 1479.713,
+        "p50Print10x": 13317.42
+      },
+      {
+        "date": "2026-02-21",
+        "activeBuckets": 288,
+        "totalBuckets": 288,
+        "usdVolume": 803711.15,
+        "p50Vol": 785.6167,
+        "p50Print10x": 7070.55
+      }
+    ],
+    "EURC": [
+      {
+        "date": "2026-02-15",
+        "activeBuckets": 140,
+        "totalBuckets": 288,
+        "usdVolume": 4350.98,
+        "p50Vol": 1.0388,
+        "p50Print10x": 9.35
+      },
+      {
+        "date": "2026-02-16",
+        "activeBuckets": 124,
+        "totalBuckets": 288,
+        "usdVolume": 5979.95,
+        "p50Vol": 0.277,
+        "p50Print10x": 2.49
+      },
+      {
+        "date": "2026-02-17",
+        "activeBuckets": 127,
+        "totalBuckets": 288,
+        "usdVolume": 7202.34,
+        "p50Vol": 0.4044,
+        "p50Print10x": 3.64
+      },
+      {
+        "date": "2026-02-18",
+        "activeBuckets": 132,
+        "totalBuckets": 288,
+        "usdVolume": 5643.26,
+        "p50Vol": 0.3951,
+        "p50Print10x": 3.56
+      },
+      {
+        "date": "2026-02-19",
+        "activeBuckets": 101,
+        "totalBuckets": 288,
+        "usdVolume": 10122.34,
+        "p50Vol": 1.7057,
+        "p50Print10x": 15.35
+      },
+      {
+        "date": "2026-02-20",
+        "activeBuckets": 105,
+        "totalBuckets": 288,
+        "usdVolume": 4908.77,
+        "p50Vol": 1.5045,
+        "p50Print10x": 13.54
+      },
+      {
+        "date": "2026-02-21",
+        "activeBuckets": 56,
+        "totalBuckets": 288,
+        "usdVolume": 1429.96,
+        "p50Vol": 0.8857,
+        "p50Print10x": 7.97
+      }
+    ],
+    "PYUSD": [
+      {
+        "date": "2026-02-15",
+        "activeBuckets": 176,
+        "totalBuckets": 288,
+        "usdVolume": 4941.55,
+        "p50Vol": 0.2326,
+        "p50Print10x": 2.09
+      },
+      {
+        "date": "2026-02-16",
+        "activeBuckets": 173,
+        "totalBuckets": 288,
+        "usdVolume": 3692.97,
+        "p50Vol": 0.3135,
+        "p50Print10x": 2.82
+      },
+      {
+        "date": "2026-02-17",
+        "activeBuckets": 131,
+        "totalBuckets": 288,
+        "usdVolume": 2451.06,
+        "p50Vol": 1.268,
+        "p50Print10x": 11.41
+      },
+      {
+        "date": "2026-02-18",
+        "activeBuckets": 108,
+        "totalBuckets": 288,
+        "usdVolume": 578.43,
+        "p50Vol": 0.1681,
+        "p50Print10x": 1.51
+      },
+      {
+        "date": "2026-02-19",
+        "activeBuckets": 105,
+        "totalBuckets": 288,
+        "usdVolume": 521.89,
+        "p50Vol": 0.0719,
+        "p50Print10x": 0.65
+      },
+      {
+        "date": "2026-02-20",
+        "activeBuckets": 149,
+        "totalBuckets": 288,
+        "usdVolume": 2781.29,
+        "p50Vol": 0.195,
+        "p50Print10x": 1.75
+      },
+      {
+        "date": "2026-02-21",
+        "activeBuckets": 107,
+        "totalBuckets": 288,
+        "usdVolume": 1457.61,
+        "p50Vol": 0.0664,
+        "p50Print10x": 0.6
+      }
+    ]
+  }
+}

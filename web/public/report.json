@@ -1,8 +1,8 @@
 {
   "meta": {
-    "generatedAt": "2026-12-19T14:55:56.327Z",
-    "gitCommit": "f4a2c57",
-    "manifestSha256": "57c77063932a49260f42769014952fc06ea010215e9723acc7ea7084ef48ef91",
+    "generatedAt": "2026-12-19T15:18:22.139Z",
+    "gitCommit": "ae0148a",
+    "manifestSha256": "1406769d51fd16412e7a4d77ab9a6113de6dcb24ce09c272613bc8b787e03875",
     "mode": "snapshot"
   },
   "replay": {
@@ -269,6 +269,141 @@
       "txHash": "fd5306c44c2d56917f42e007e16447dfc8ef8871d528be5e107ba22ec303d7cc",
       "onchainUsd": 1.06129555648952,
       "predictedUsd": null
+    }
+  ],
+  "dailyControls": [
+    {
+      "date": "2026-02-15",
+      "ustry": {
+        "p50Print10x": 0.4266,
+        "activeBuckets": 121
+      },
+      "xlm": {
+        "p50Print10x": 89273.25,
+        "activeBuckets": 288
+      },
+      "eurc": {
+        "p50Print10x": 9.35,
+        "activeBuckets": 140
+      },
+      "pyusd": {
+        "p50Print10x": 2.09,
+        "activeBuckets": 176
+      }
+    },
+    {
+      "date": "2026-02-16",
+      "ustry": {
+        "p50Print10x": 0.4126,
+        "activeBuckets": 79
+      },
+      "xlm": {
+        "p50Print10x": 26878.07,
+        "activeBuckets": 288
+      },
+      "eurc": {
+        "p50Print10x": 2.49,
+        "activeBuckets": 124
+      },
+      "pyusd": {
+        "p50Print10x": 2.82,
+        "activeBuckets": 173
+      }
+    },
+    {
+      "date": "2026-02-17",
+      "ustry": {
+        "p50Print10x": 0.3874,
+        "activeBuckets": 65
+      },
+      "xlm": {
+        "p50Print10x": 12125.36,
+        "activeBuckets": 288
+      },
+      "eurc": {
+        "p50Print10x": 3.64,
+        "activeBuckets": 127
+      },
+      "pyusd": {
+        "p50Print10x": 11.41,
+        "activeBuckets": 131
+      }
+    },
+    {
+      "date": "2026-02-18",
+      "ustry": {
+        "p50Print10x": 0.3843,
+        "activeBuckets": 85
+      },
+      "xlm": {
+        "p50Print10x": 10540.13,
+        "activeBuckets": 288
+      },
+      "eurc": {
+        "p50Print10x": 3.56,
+        "activeBuckets": 132
+      },
+      "pyusd": {
+        "p50Print10x": 1.51,
+        "activeBuckets": 108
+      }
+    },
+    {
+      "date": "2026-02-19",
+      "ustry": {
+        "p50Print10x": 0.2703,
+        "activeBuckets": 58
+      },
+      "xlm": {
+        "p50Print10x": 12848.01,
+        "activeBuckets": 288
+      },
+      "eurc": {
+        "p50Print10x": 15.35,
+        "activeBuckets": 101
+      },
+      "pyusd": {
+        "p50Print10x": 0.65,
+        "activeBuckets": 105
+      }
+    },
+    {
+      "date": "2026-02-20",
+      "ustry": {
+        "p50Print10x": 0.3588,
+        "activeBuckets": 78
+      },
+      "xlm": {
+        "p50Print10x": 13317.42,
+        "activeBuckets": 288
+      },
+      "eurc": {
+        "p50Print10x": 13.54,
+        "activeBuckets": 105
+      },
+      "pyusd": {
+        "p50Print10x": 1.75,
+        "activeBuckets": 149
+      }
+    },
+    {
+      "date": "2026-02-21",
+      "ustry": {
+        "p50Print10x": 0.2213,
+        "activeBuckets": 62
+      },
+      "xlm": {
+        "p50Print10x": 7070.55,
+        "activeBuckets": 288
+      },
+      "eurc": {
+        "p50Print10x": 7.97,
+        "activeBuckets": 56
+      },
+      "pyusd": {
+        "p50Print10x": 0.6,
+        "activeBuckets": 107
+      }
     }
   ],
   "dualGrades": [

@@ -23,6 +23,7 @@ const replay = JSON.parse(replayRaw);
 const week = JSON.parse(fs.readFileSync(path.join(ROOT, "fixtures/reflector_week_2026_02_15.json"), "utf8"));
 const trades = JSON.parse(fs.readFileSync(path.join(ROOT, "fixtures/ustry_trades_week.json"), "utf8"));
 const dual = JSON.parse(fs.readFileSync(path.join(ROOT, "fixtures/live_controls_dual.json"), "utf8"));
+const febControls = JSON.parse(fs.readFileSync(path.join(ROOT, "fixtures/feb_2026_controls.json"), "utf8"));
 const manifestText = fs.readFileSync(path.join(ROOT, "fixtures/MANIFEST.sha256"), "utf8");
 const manifestSha256 = crypto.createHash("sha256").update(manifestText).digest("hex");
 
@@ -116,6 +117,32 @@ const gradesMeta = {
   },
 };
 
+// Same-week Feb 15-21 controls alongside USTRY active buckets
+const ustryActiveByDay = new Map();
+for (const t of trades) {
+  const day = t.ledger_close_time.slice(0, 10);
+  if (day < "2026-02-15" || day > "2026-02-21") continue;
+  const b = toStroops(t.base_amount);
+  const q = toStroops(t.counter_amount);
+  if (b < MIN_VOLUME || q < MIN_VOLUME) continue;
+  const t0 = Math.floor(Date.parse(t.ledger_close_time) / 1000 / 300) * 300;
+  if (!ustryActiveByDay.has(day)) ustryActiveByDay.set(day, new Set());
+  ustryActiveByDay.get(day).add(t0);
+}
+const dailyControls = replay.daily.map((d) => {
+  const findAsset = (sym) => {
+    const row = febControls.assets[sym]?.find((r) => r.date === d.date);
+    return row ? { p50Print10x: row.p50Print10x, activeBuckets: row.activeBuckets } : null;
+  };
+  return {
+    date: d.date,
+    ustry: { p50Print10x: d.p50Print10x, activeBuckets: ustryActiveByDay.get(d.date)?.size ?? 0 },
+    xlm: findAsset("XLM"),
+    eurc: findAsset("EURC"),
+    pyusd: findAsset("PYUSD"),
+  };
+});
+
 // Also compute Feb 21 standalone empty-bucket rate (62/288 active -> 78.5% i.i.d.)
 const feb21Trades = trades.filter((t) => t.ledger_close_time >= "2026-02-21T00:00:00Z" && t.ledger_close_time < "2026-02-22T00:00:00Z");
 const feb21Buckets = new Set(feb21Trades.map((t) => Math.floor(Date.parse(t.ledger_close_time) / 1000 / 300) * 300));
@@ -141,6 +168,7 @@ const report = {
     feb21EmptyPct: Number(feb21EmptyPct.toFixed(1)),
   },
   chartPoints,
+  dailyControls,
   dualGrades,
   gradesMeta,
 };

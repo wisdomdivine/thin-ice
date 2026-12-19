@@ -45,6 +45,13 @@ describe("CLI --json schema", () => {
       assert.equal(g.withCrossAndAqua.hypothetical10m.grade, gradeExploitability(computeExploitability(report.gradesMeta.hypotheticalExposureUsd, g.withCrossAndAqua.p50Print10x)));
     }
     assert.ok(!JSON.stringify(report.gradesMeta.notAssessedExample).includes("CAJJ"));
+    assert.ok(Array.isArray(report.dailyControls) && report.dailyControls.length === 7);
+    const febCtrl = JSON.parse(fs.readFileSync(path.resolve(process.cwd(), "fixtures/feb_2026_controls.json"), "utf8"));
+    for (const row of report.dailyControls) {
+      const xlmFixture = febCtrl.assets.XLM.find((r: { date: string }) => r.date === row.date);
+      assert.equal(row.xlm.p50Print10x, xlmFixture.p50Print10x);
+      assert.equal(row.xlm.activeBuckets, xlmFixture.activeBuckets);
+    }
   });
 });
 

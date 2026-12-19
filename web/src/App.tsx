@@ -43,6 +43,15 @@ type DualGradeRow = {
   };
 };
 
+type DailyControlCell = { p50Print10x: number; activeBuckets: number };
+type DailyControlRow = {
+  date: string;
+  ustry: DailyControlCell;
+  xlm: DailyControlCell | null;
+  eurc: DailyControlCell | null;
+  pyusd: DailyControlCell | null;
+};
+
 type ReportData = {
   meta: {
     generatedAt: string;
@@ -67,6 +76,7 @@ type ReportData = {
     feb21EmptyPct: number;
   };
   chartPoints: ChartPoint[];
+  dailyControls: DailyControlRow[];
   dualGrades: DualGradeRow[];
   gradesMeta: {
     refExposureUsd: number;
@@ -233,21 +243,57 @@ export function App() {
               animate={{ opacity: 1, y: 0 }}
               exit={{ opacity: 0, y: -4 }}
               transition={{ duration: 0.18 }}
-              className="flex flex-col gap-3"
+              className="space-y-5"
             >
-              <p className="mb-2 text-[13.5px] text-[#6B7280]">
-                Full-week check: {report.weekSummary.exactMatches}/{report.weekSummary.activeBucketsCompared} exact 14-decimal matches ({report.weekSummary.exactMatchRatePct.toFixed(2)}%), MAE {report.weekSummary.meanAbsErrPct.toFixed(6)}%.
+              <p className="text-[13.5px] text-[#6B7280]">
+                Full-week check: {report.weekSummary.exactMatches}/{report.weekSummary.activeBucketsCompared} exact 14-decimal matches ({report.weekSummary.exactMatchRatePct.toFixed(2)}%), MAE {report.weekSummary.meanAbsErrPct.toFixed(6)}%. Same-week Feb 15-21 controls (SDEX+Classic LP, 288 max 300s buckets/day):
               </p>
-              {report.replay.daily.map((d, i) => (
-                <RowCard
-                  key={d.date}
-                  index={i}
-                  title={d.date}
-                  subtitle={`Daily volume $${d.usdVolume.toFixed(2)} · ${d.pctBucketsUnder1k.toFixed(1)}% of active 300s buckets movable 10x under $1,000`}
-                  meta={`$${d.p50Print10x.toFixed(4)} p50 10x`}
-                  onClick={() => setOverlay({ kind: "daily", data: d })}
-                />
-              ))}
+
+              <div className="overflow-x-auto rounded-xl border border-[#ECEEF2] bg-white">
+                <table className="w-full text-left text-[13px]">
+                  <thead className="border-b border-[#ECEEF2] text-[#6B7280]">
+                    <tr>
+                      <th className="px-4 py-3 font-medium">Date</th>
+                      <th className="px-4 py-3 font-medium">USTRY p50 10x (active)</th>
+                      <th className="px-4 py-3 font-medium">XLM p50 10x (active)</th>
+                      <th className="px-4 py-3 font-medium">EURC p50 10x (active)</th>
+                      <th className="px-4 py-3 font-medium">PYUSD p50 10x (active)</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-[#ECEEF2]">
+                    {report.dailyControls.map((c) => (
+                      <tr key={c.date}>
+                        <td className="px-4 py-3 font-medium text-[#1E2433]">{c.date}</td>
+                        <td className="px-4 py-3 text-[#4F46E5] font-medium">
+                          {fmtUsd(c.ustry.p50Print10x)} <span className="font-normal text-[#6B7280]">({c.ustry.activeBuckets}/288)</span>
+                        </td>
+                        <td className="px-4 py-3 text-[#374151]">
+                          {c.xlm ? <>{fmtUsd(c.xlm.p50Print10x)} <span className="text-[#6B7280]">({c.xlm.activeBuckets}/288)</span></> : "-"}
+                        </td>
+                        <td className="px-4 py-3 text-[#374151]">
+                          {c.eurc ? <>{fmtUsd(c.eurc.p50Print10x)} <span className="text-[#6B7280]">({c.eurc.activeBuckets}/288)</span></> : "-"}
+                        </td>
+                        <td className="px-4 py-3 text-[#374151]">
+                          {c.pyusd ? <>{fmtUsd(c.pyusd.p50Print10x)} <span className="text-[#6B7280]">({c.pyusd.activeBuckets}/288)</span></> : "-"}
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+
+              <div className="flex flex-col gap-3">
+                {report.replay.daily.map((d, i) => (
+                  <RowCard
+                    key={d.date}
+                    index={i}
+                    title={d.date}
+                    subtitle={`USTRY daily volume $${d.usdVolume.toFixed(2)} · ${d.pctBucketsUnder1k.toFixed(1)}% of active 300s buckets movable 10x under $1,000`}
+                    meta={`$${d.p50Print10x.toFixed(4)} p50 10x`}
+                    onClick={() => setOverlay({ kind: "daily", data: d })}
+                  />
+                ))}
+              </div>
             </motion.section>
           )}
 
