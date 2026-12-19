@@ -61,7 +61,7 @@ All three tabs (`Timeline`, `Daily Print-to-Move`, `Grades`) read `web/public/re
 node scripts/generate-web-report.mjs
 ```
 
-`cli.test.ts` asserts `web/public/report.json` matches `thinice replay yieldblox --json`. The dashboard uses **zero CDN fonts**, **zero API keys**, and **zero live pool addresses**.
+`cli.test.ts` asserts `web/public/report.json` replay **and** dual grades match CLI engine output (`computeExploitability` / `gradeExploitability`). The dashboard uses **zero CDN fonts**, **zero API keys**, and **zero live pool addresses**.
 
 ![Thin Ice Timeline](docs/screenshots/timeline.png)
 ![Thin Ice Daily Print-to-Move](docs/screenshots/daily.png)
@@ -71,8 +71,13 @@ node scripts/generate-web-report.mjs
 
 ## Limits
 
-- **Exact vs approximate reproduction:** Exact 14-decimal reproduction (**`553/553`**, `0` misses) holds for **SDEX-only `USTRY/USDC` (Feb 15-22, 2026)**. In the **Dec 13, 2026 out-of-sample check** (`144` `v2 PriceUpdate { mask, prices }` records, SDEX/LP only, no rule changes), all assets are **approximate** because Aqua/Soroban AMM & cross-pair swaps now contribute volume: `PYUSD` (`0/127` exact, `p50` err **`0.0174%`**), `EURC` (`0/112` exact at verified `idx 9`, `p50` err **`0.0288%`**), `XLM` (`0/48` exact, `p50` err **`0.0981%`**), and `USTRY` (`0/130` exact, `p50` err **`0.1913%`**). Live grades are **volume-based estimates**, not oracle replicas.
-- **Recorder stop date & local option:** `.github/workflows/record-orderbook.yml` runs every 15 minutes until `2026-12-28` (`orderbook-log` branch, first commit `8c80c2a`). If scheduled GitHub Actions ticks are delayed, load `scripts/com.thinice.orderbook.plist` with `launchctl load` to record locally.
+- **Exact vs approximate reproduction:** Exact 14-decimal reproduction (**`553/553`**, `0` misses) holds for **SDEX-only `USTRY/USDC` (Feb 15-22, 2026)**. In the **Dec 13, 2026 out-of-sample check** (`144` `v2 PriceUpdate { mask, prices }` records, SDEX/LP only, no rule changes), all assets are **approximate** because Aqua/Soroban AMM & cross-pair swaps now contribute volume (`reflector-stellar-connector/src/pools/index.js:18-22` registers `AquaPoolProvider`, `StellarLiquidityPoolProvider`, and `SushiPoolProvider`): `PYUSD` (`0/127` exact, `p50` err **`0.0174%`**), `EURC` (`0/112` exact at verified `idx 9`, `p50` err **`0.0288%`**), `XLM` (`0/48` exact, `p50` err **`0.0981%`**; capped at `30` Horizon pages / `6,000` trades, covering ~4 hours), and `USTRY` (`0/130` exact, `p50` err **`0.1913%`**). Live grades are **volume-based estimates**, not oracle replicas.
+- **Recorder stop date & local option:** `.github/workflows/record-orderbook.yml` runs every 15 minutes until `2026-12-28` (`orderbook-log` branch, first commit `8c80c2a`). Observed scheduled (non-dispatch) runs so far: **`0`** (only manual `workflow_dispatch` run `50472094401`). To run locally via `launchd`:
+  ```bash
+  cp scripts/com.thinice.orderbook.plist ~/Library/LaunchAgents/
+  # edit WorkingDirectory in ~/Library/LaunchAgents/com.thinice.orderbook.plist if needed
+  launchctl load ~/Library/LaunchAgents/com.thinice.orderbook.plist
+  ```
 - **Carry-forward mechanism:** Empty-bucket price repetition is **observed on-chain** (`1,452/1,452` empty buckets repeated, `0` exceptions); the exact mechanism was **not found in `reflector-node` `master` source** for `ContractTypes.ORACLE`.
 - **Replayed, not claimed prevented:** This repo shows the Feb 2026 YieldBlox exploit **replayed** from public data; it does not claim what an undeployed tool "would have prevented."
 - **Active Blend V2 pool discovery:** DefiLlama reports **`$99.1M` TVL** on `Blend Pools V2`, while `backstopV2.reward_zone()` returns `[]` and `factoryV2` lacks `get_all_pools()`. `thinice scan <POOL_ID>` is **address-based**.

@@ -9,9 +9,30 @@ export type ChartPoint = {
   predictedUsd: number | null;
 };
 
+type Marker = {
+  tsSec: number;
+  label: string;
+  color: string;
+  visibility: "public_trades" | "on_chain";
+  yOffset: number;
+  anchor: "start" | "middle" | "end";
+  dx?: number;
+};
+
+const MARKERS: Marker[] = [
+  { tsSec: Date.parse("2026-02-21T23:38:51Z") / 1000, label: "Extreme offer", color: "#4F46E5", visibility: "public_trades", yOffset: -10, anchor: "middle" },
+  { tsSec: Date.parse("2026-02-22T00:10:21Z") / 1000, label: "Wash print", color: "#4F46E5", visibility: "public_trades", yOffset: -10, anchor: "end", dx: -4 },
+  { tsSec: Date.parse("2026-02-22T00:20:50Z") / 1000, label: "1st borrow", color: "#0D9488", visibility: "on_chain", yOffset: -10, anchor: "end", dx: -3 },
+  { tsSec: Date.parse("2026-02-22T00:24:27Z") / 1000, label: "Last borrow", color: "#0D9488", visibility: "on_chain", yOffset: 28, anchor: "end", dx: -4 },
+  { tsSec: Date.parse("2026-02-22T00:25:24Z") / 1000, label: "Correction", color: "#0D9488", visibility: "on_chain", yOffset: -10, anchor: "start", dx: 3 },
+];
+
+const BAD_START = Date.parse("2026-02-22T00:15:22Z") / 1000;
+const BAD_END = Date.parse("2026-02-22T00:25:24Z") / 1000;
+
 /**
- * Dependency-free SVG log-scale chart of USTRY Reflector records & predicted VWAP (00:00Z-00:35Z)
- * with continuous carry-forward predicted line, pathLength draw animation, and flat tooltips.
+ * Dependency-free SVG log-scale step chart (23:30Z-00:35Z) with shaded live bad-record window,
+ * event markers, continuous carry-forward predicted line, and flat animated tooltips.
  */
 export function PriceChart({
   points,
@@ -25,11 +46,15 @@ export function PriceChart({
   const showPredicted = visibility === "all" || visibility === "public_trades";
 
   if (points.length === 0) return null;
-  const W = 760;
-  const H = 220;
-  const PAD = { top: 22, right: 24, bottom: 34, left: 56 };
+  const W = 780;
+  const H = 250;
+  const PAD = { top: 34, right: 24, bottom: 38, left: 56 };
   const innerW = W - PAD.left - PAD.right;
   const innerH = H - PAD.top - PAD.bottom;
+
+  const minTs = points[0].tsSec;
+  const maxTs = points[points.length - 1].tsSec;
+  const xOfTs = (ts: number) => PAD.left + ((ts - minTs) / Math.max(1, maxTs - minTs)) * innerW;
 
   const minLog = Math.log10(0.8);
   const maxLog = Math.log10(160);
@@ -37,10 +62,7 @@ export function PriceChart({
     const lv = Math.log10(Math.max(v, 0.8));
     return PAD.top + (1 - (lv - minLog) / (maxLog - minLog)) * innerH;
   };
-  const xOf = (i: number) =>
-    PAD.left + (points.length > 1 ? (i / (points.length - 1)) * innerW : innerW / 2);
 
-  // Continuous carry-forward predicted VWAP series (falls back to prior value on empty buckets)
   let lastPred: number | null = null;
   const predictedSeries = points.map((p) => {
     if (p.predictedUsd != null) {
@@ -50,29 +72,38 @@ export function PriceChart({
     return lastPred != null ? { value: lastPred, isCarry: true } : null;
   });
 
-  const onchainPath = points
-    .map((p, i) => `${i === 0 ? "M" : "L"} ${xOf(i).toFixed(1)} ${yOf(p.onchainUsd).toFixed(1)}`)
-    .join(" ");
+  // Step-after path builder
+  const stepAfterPath = (vals: { x: number; y: number }[]) =>
+    vals
+      .map((pt, i) => {
+        if (i === 0) return `M ${pt.x.toFixed(1)} ${pt.y.toFixed(1)}`;
+        const prevY = vals[i - 1].y;
+        return `L ${pt.x.toFixed(1)} ${prevY.toFixed(1)} L ${pt.x.toFixed(1)} ${pt.y.toFixed(1)}`;
+      })
+      .join(" ");
 
-  const predictedPath = predictedSeries
-    .map((s, i) => (s ? `${xOf(i).toFixed(1)},${yOf(s.value).toFixed(1)}` : null))
-    .filter((v): v is string => v !== null)
-    .map((pt, idx) => `${idx === 0 ? "M" : "L"} ${pt}`)
-    .join(" ");
+  const onchainPath = stepAfterPath(points.map((p) => ({ x: xOfTs(p.tsSec), y: yOf(p.onchainUsd) })));
+  const predVals = predictedSeries
+    .map((s, i) => (s ? { x: xOfTs(points[i].tsSec), y: yOf(s.value) } : null))
+    .filter((v): v is { x: number; y: number } => v !== null);
+  const predictedPath = predVals.length > 0 ? stepAfterPath(predVals) : "";
 
   const yTicks = [1, 10, 100];
+  const xTicks = points.filter((_, i) => i % 2 === 0 || i === points.length - 1);
+  const visibleMarkers = MARKERS.filter((m) => visibility === "all" || m.visibility === visibility);
+
   const active = hovered !== null ? points[hovered] : null;
   const activePred = hovered !== null ? predictedSeries[hovered] : null;
-  const activeX = hovered !== null ? (xOf(hovered) / W) * 100 : 0;
+  const activeX = hovered !== null ? (xOfTs(points[hovered].tsSec) / W) * 100 : 0;
   const alignRight = activeX > 65;
 
   return (
     <div className="mb-8 rounded-xl border border-[#ECEEF2] bg-white p-5">
       <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
         <div className="text-[14px] font-medium text-[#1E2433]">
-          USTRY/USDC price · 00:00-00:35 UTC (log scale)
+          USTRY/USDC price · 23:30-00:35 UTC (log scale, step-after)
         </div>
-        <div className="flex items-center gap-5 text-[12.5px] text-[#6B7280]">
+        <div className="flex flex-wrap items-center gap-5 text-[12.5px] text-[#6B7280]">
           {showOnchain && (
             <span className="flex items-center gap-1.5">
               <span className="h-[2px] w-3.5 bg-[#0D9488]" />
@@ -85,44 +116,60 @@ export function PriceChart({
               Predicted VWAP
             </span>
           )}
+          {showOnchain && (
+            <span className="flex items-center gap-1.5">
+              <span className="h-2.5 w-3 bg-[#EEF2FF] border border-[#C7D2FE]" />
+              Bad record live (00:15:22-00:25:24)
+            </span>
+          )}
         </div>
       </div>
 
       <div className="relative" onMouseLeave={() => setHovered(null)}>
-        <svg viewBox={`0 0 ${W} ${H}`} className="h-auto w-full" role="img" aria-label="USTRY log-scale price chart">
+        <svg viewBox={`0 0 ${W} ${H}`} className="h-auto w-full" role="img" aria-label="USTRY step-after log-scale price chart">
+          {showOnchain && (
+            <rect
+              x={xOfTs(BAD_START)}
+              y={PAD.top}
+              width={Math.max(0, xOfTs(BAD_END) - xOfTs(BAD_START))}
+              height={innerH}
+              fill="#EEF2FF"
+            />
+          )}
+
           {yTicks.map((t) => (
             <g key={t}>
-              <line
-                x1={PAD.left}
-                x2={W - PAD.right}
-                y1={yOf(t)}
-                y2={yOf(t)}
-                stroke="#ECEEF2"
-                strokeWidth="1"
-              />
-              <text
-                x={PAD.left - 10}
-                y={yOf(t) + 4}
-                textAnchor="end"
-                fill="#6B7280"
-                fontSize="11"
-              >
+              <line x1={PAD.left} x2={W - PAD.right} y1={yOf(t)} y2={yOf(t)} stroke="#ECEEF2" strokeWidth="1" />
+              <text x={PAD.left - 10} y={yOf(t) + 4} textAnchor="end" fill="#6B7280" fontSize="11">
                 ${t}
               </text>
             </g>
           ))}
 
-          {hovered !== null && (
-            <line
-              x1={xOf(hovered)}
-              x2={xOf(hovered)}
-              y1={PAD.top}
-              y2={H - PAD.bottom}
-              stroke="#C7D2FE"
-              strokeWidth="1"
-              strokeDasharray="3 3"
-            />
-          )}
+          {visibleMarkers.map((m) => (
+            <g key={m.label}>
+              <line
+                x1={xOfTs(m.tsSec)}
+                x2={xOfTs(m.tsSec)}
+                y1={PAD.top}
+                y2={H - PAD.bottom}
+                stroke={m.color}
+                strokeOpacity="0.35"
+                strokeWidth="1"
+                strokeDasharray="2 3"
+              />
+              <text
+                x={xOfTs(m.tsSec) + (m.dx ?? 0)}
+                y={PAD.top + m.yOffset}
+                textAnchor={m.anchor}
+                fill={m.color}
+                fontSize="9.5"
+                fontWeight="500"
+              >
+                {m.label}
+              </text>
+            </g>
+          ))}
 
           {showOnchain && (
             <motion.path
@@ -156,35 +203,18 @@ export function PriceChart({
             return (
               <g key={p.tsSec}>
                 {showOnchain && (
-                  <circle
-                    cx={xOf(i)}
-                    cy={yOf(p.onchainUsd)}
-                    r={isActive ? "6" : "4"}
-                    fill="#0D9488"
-                    className="transition-all duration-150"
-                  />
+                  <circle cx={xOfTs(p.tsSec)} cy={yOf(p.onchainUsd)} r={isActive ? "5.5" : "3"} fill="#0D9488" />
                 )}
                 {showPredicted && pred && (
                   <circle
-                    cx={xOf(i)}
+                    cx={xOfTs(p.tsSec)}
                     cy={yOf(pred.value)}
-                    r={isActive ? "5" : pred.isCarry ? "2.5" : "3.5"}
+                    r={isActive ? "4.5" : "2.5"}
                     fill={pred.isCarry ? "#FFFFFF" : "none"}
                     stroke="#4F46E5"
-                    strokeWidth="2"
-                    className="transition-all duration-150"
+                    strokeWidth="1.75"
                   />
                 )}
-                <text
-                  x={xOf(i)}
-                  y={H - 10}
-                  textAnchor="middle"
-                  fill={isActive ? "#4F46E5" : "#6B7280"}
-                  fontSize="11"
-                  fontWeight={isActive ? "600" : "400"}
-                >
-                  {p.label}
-                </text>
                 <a
                   href={`https://horizon.stellar.org/transactions/${p.txHash}`}
                   target="_blank"
@@ -192,7 +222,7 @@ export function PriceChart({
                   aria-label={`${p.label} UTC on-chain $${p.onchainUsd.toFixed(6)}`}
                 >
                   <rect
-                    x={xOf(i) - colW / 2}
+                    x={xOfTs(p.tsSec) - colW / 2}
                     y={PAD.top - 8}
                     width={colW}
                     height={H - PAD.top + 8}
@@ -206,6 +236,19 @@ export function PriceChart({
               </g>
             );
           })}
+
+          {xTicks.map((p) => (
+            <text
+              key={`xt-${p.tsSec}`}
+              x={xOfTs(p.tsSec)}
+              y={H - 12}
+              textAnchor="middle"
+              fill="#6B7280"
+              fontSize="10.5"
+            >
+              {p.label}
+            </text>
+          ))}
         </svg>
 
         <AnimatePresence>
@@ -240,17 +283,7 @@ export function PriceChart({
                     Predicted
                   </span>
                   <span className="font-medium text-[#1E2433]">
-                    {activePred
-                      ? `$${activePred.value.toFixed(6)}${activePred.isCarry ? " (carried)" : ""}`
-                      : "n/a"}
-                  </span>
-                </div>
-              )}
-              {showOnchain && showPredicted && activePred && (
-                <div className="mt-1.5 border-t border-[#ECEEF2] pt-1.5 flex items-center justify-between gap-4 text-[11.5px] text-[#6B7280]">
-                  <span>Diff</span>
-                  <span className="font-medium text-[#4F46E5]">
-                    {(((activePred.value - active.onchainUsd) / active.onchainUsd) * 100).toFixed(4)}%
+                    {activePred ? `$${activePred.value.toFixed(6)}${activePred.isCarry ? " (carried)" : ""}` : "n/a"}
                   </span>
                 </div>
               )}

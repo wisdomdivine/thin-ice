@@ -1,12 +1,13 @@
 #!/usr/bin/env node
 /**
- * Generates web/public/report.json strictly from CLI output + pinned fixtures.
+ * Generates web/public/report.json strictly from CLI output + shared engine helpers + pinned fixtures.
  * Zero hand-written grade constants in UI code.
  */
 import { execFileSync } from "node:child_process";
 import crypto from "node:crypto";
 import fs from "node:fs";
 import path from "node:path";
+import { computeExploitability, gradeExploitability } from "../dist/packages/engine/src/index.js";
 
 const ROOT = process.cwd();
 const OUT = path.join(ROOT, "web/public/report.json");
@@ -21,26 +22,30 @@ const replay = JSON.parse(replayRaw);
 // 2. Read pinned fixtures
 const week = JSON.parse(fs.readFileSync(path.join(ROOT, "fixtures/reflector_week_2026_02_15.json"), "utf8"));
 const trades = JSON.parse(fs.readFileSync(path.join(ROOT, "fixtures/ustry_trades_week.json"), "utf8"));
-const t5t6 = JSON.parse(fs.readFileSync(path.join(ROOT, "fixtures/detectability_t5_t6.json"), "utf8"));
+const dual = JSON.parse(fs.readFileSync(path.join(ROOT, "fixtures/live_controls_dual.json"), "utf8"));
 const manifestText = fs.readFileSync(path.join(ROOT, "fixtures/MANIFEST.sha256"), "utf8");
 const manifestSha256 = crypto.createHash("sha256").update(manifestText).digest("hex");
 
-// 3. Build 00:00Z to 00:35Z chart points (on-chain set_price vs predicted VWAP)
+// 3. Build 2026-02-21T23:30Z to 2026-02-22T00:35Z chart points (on-chain set_price vs predicted VWAP)
+const MIN_VOLUME = 100n;
 const toStroops = (s) => {
   const [i, f = ""] = s.split(".");
   return BigInt(i) * 10_000_000n + BigInt(f.padEnd(7, "0").slice(0, 7));
 };
 const bucketMap = new Map();
 for (const t of trades) {
+  const b = toStroops(t.base_amount);
+  const q = toStroops(t.counter_amount);
+  if (b < MIN_VOLUME || q < MIN_VOLUME) continue;
   const sec = Math.floor(Date.parse(t.ledger_close_time) / 1000);
   const t0 = Math.floor(sec / 300) * 300;
   const prev = bucketMap.get(t0) ?? { b: 0n, q: 0n };
-  prev.b += toStroops(t.base_amount);
-  prev.q += toStroops(t.counter_amount);
+  prev.b += b;
+  prev.q += q;
   bucketMap.set(t0, prev);
 }
 
-const chartStart = Date.parse("2026-02-22T00:00:00Z") / 1000;
+const chartStart = Date.parse("2026-02-21T23:30:00Z") / 1000;
 const chartEnd = Date.parse("2026-02-22T00:35:00Z") / 1000;
 const chartPoints = week.records
   .filter((r) => r.setPriceTsSec >= chartStart && r.setPriceTsSec <= chartEnd)
@@ -56,50 +61,53 @@ const chartPoints = week.records
     };
   });
 
-// 4. Compute grades strictly from fixtures + explicit exposure basis
-const gradeOf = (ratio) => (ratio < 1 ? "A" : ratio < 10 ? "B" : ratio < 100 ? "C" : ratio < 1000 ? "D" : "F");
+// 4. Compute Grades tab using the EXACT same engine functions as the CLI
 const feb21 = replay.daily[replay.daily.length - 1];
 const histExposure = 10_842_256;
-const grades = [
-  {
-    id: "ustry-feb21",
+const evalPair = (p50, exposure) => {
+  const ratio = Number(computeExploitability(exposure, p50).toFixed(1));
+  return { ratio, grade: gradeExploitability(computeExploitability(exposure, p50)) };
+};
+
+const dualGrades = dual.rows.map((r) => ({
+  asset: r.asset,
+  sdexOnly: {
+    p50Print10x: r.sdexOnly.p50Print10x,
+    pctEmptyBuckets: r.sdexOnly.pctEmptyBuckets,
+    realExposure: evalPair(r.sdexOnly.p50Print10x, dual.refExposureUsd),
+    hypothetical10m: evalPair(r.sdexOnly.p50Print10x, dual.hypotheticalExposureUsd),
+  },
+  withCrossAndAqua: {
+    p50Print10x: r.withCrossAndAqua.p50Print10x,
+    pctEmptyBuckets: r.withCrossAndAqua.pctEmptyBuckets,
+    realExposure: evalPair(r.withCrossAndAqua.p50Print10x, dual.refExposureUsd),
+    hypothetical10m: evalPair(r.withCrossAndAqua.p50Print10x, dual.hypotheticalExposureUsd),
+  },
+}));
+
+const gradesMeta = {
+  refExposureUsd: dual.refExposureUsd,
+  hypotheticalExposureUsd: dual.hypotheticalExposureUsd,
+  capturedAt: dual.capturedAt,
+  historicalYieldBlox: {
     asset: "USTRY (Feb 21, 2026 replay)",
-    oracleKind: "Reflector DEX-only",
-    p50Print10x: `$${feb21.p50Print10x.toFixed(4)}`,
-    exposureBasis: `$${histExposure.toLocaleString("en-US")} historical drained exposure`,
-    ratio: Number((histExposure / Math.max(feb21.p50Print10x, 1)).toFixed(1)),
-    persistence2: `${week.summary.empiricalPersistenceGte2Pct.toFixed(2)}% (empirical, full week)`,
-    grade: gradeOf(histExposure / Math.max(feb21.p50Print10x, 1)),
-    reason: `${feb21.pctBucketsUnder1k.toFixed(1)}% of active 300s buckets movable 10x under $1,000.`,
+    p50Print10x: feb21.p50Print10x,
+    exposureUsd: histExposure,
+    ...evalPair(feb21.p50Print10x, histExposure),
+    pctBucketsUnder1k: feb21.pctBucketsUnder1k,
   },
-  ...["XLM/USDC", "EURC/USDC", "PYUSD/USDC"].map((pair) => {
-    const row = t5t6.t6Results.find((x) => x.label === pair);
-    const refExposure = 82_915; // YieldBloxV2 unborrowed reference exposure (snapshot)
-    const ratio = row.print10x_p50 > 0 ? refExposure / Math.max(row.print10x_p50, 1) : 0;
-    return {
-      id: pair.toLowerCase().replace("/", "-"),
-      asset: `${pair} (snapshot fixture)`,
-      oracleKind: "Reflector DEX-only",
-      p50Print10x: `$${row.print10x_p50.toFixed(2)}`,
-      exposureBasis: `$${refExposure.toLocaleString("en-US")} YieldBloxV2 unborrowed reference exposure`,
-      ratio: Number(ratio.toFixed(1)),
-      persistence2: `${(Math.max(0, 1 - row.nonEmptyBuckets / 288) * 100).toFixed(1)}% (i.i.d. heuristic)`,
-      grade: gradeOf(ratio),
-      reason: "Computed from direct USDC SDEX snapshot fixture (see docs/method.md for AMM/cross-pair comparison).",
-    };
-  }),
-  {
-    id: "fixedv2-not-assessed",
-    asset: "CAJJZS...BXBD (read 2026-12-19)",
+  notAssessedExample: {
+    label: "Blend V2 pool, address withheld (read 2026-12-19)",
     oracleKind: "Reflector CEX+DEX",
-    p50Print10x: "n/a",
-    exposureBasis: "Not assessed (external CEX+DEX feed)",
-    ratio: 0,
-    persistence2: "n/a",
     grade: "NOT_ASSESSED",
-    reason: "Pool reads Reflector external CEX+DEX oracle CAFJZQ...4DLN; Stellar-on-chain volume does not model global CEX liquidity.",
+    reason: "Pool reads Reflector external CEX+DEX oracle; Stellar-on-chain volume does not model global CEX liquidity.",
   },
-];
+};
+
+// Also compute Feb 21 standalone empty-bucket rate (62/288 active -> 78.5% i.i.d.)
+const feb21Trades = trades.filter((t) => t.ledger_close_time >= "2026-02-21T00:00:00Z" && t.ledger_close_time < "2026-02-22T00:00:00Z");
+const feb21Buckets = new Set(feb21Trades.map((t) => Math.floor(Date.parse(t.ledger_close_time) / 1000 / 300) * 300));
+const feb21EmptyPct = ((288 - feb21Buckets.size) / 288) * 100;
 
 let gitCommit = "unknown";
 try {
@@ -116,11 +124,15 @@ const report = {
     mode: "snapshot",
   },
   replay,
-  weekSummary: week.summary,
+  weekSummary: {
+    ...week.summary,
+    feb21EmptyPct: Number(feb21EmptyPct.toFixed(1)),
+  },
   chartPoints,
-  grades,
+  dualGrades,
+  gradesMeta,
 };
 
 fs.mkdirSync(path.dirname(OUT), { recursive: true });
 fs.writeFileSync(OUT, JSON.stringify(report, null, 2) + "\n", "utf8");
-console.log(`Generated web/public/report.json (git=${gitCommit}, manifest=${manifestSha256.slice(0, 12)}..., chartPoints=${chartPoints.length})`);
+console.log(`Generated web/public/report.json (generatedFrom=${gitCommit}, chartPoints=${chartPoints.length}, dualGrades=${dualGrades.length})`);

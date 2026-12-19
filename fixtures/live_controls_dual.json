@@ -1,0 +1,51 @@
+{
+  "capturedAt": "2026-12-19T14:45:39.826Z",
+  "refExposureUsd": 82915,
+  "hypotheticalExposureUsd": 10000000,
+  "rows": [
+    {
+      "asset": "XLM",
+      "sdexOnly": {
+        "p50Print10x": 17783.29,
+        "pctEmptyBuckets": 0
+      },
+      "withCrossAndAqua": {
+        "p50Print10x": 52967.28,
+        "pctEmptyBuckets": 0
+      }
+    },
+    {
+      "asset": "USDC",
+      "sdexOnly": {
+        "p50Print10x": 17783.29,
+        "pctEmptyBuckets": 0
+      },
+      "withCrossAndAqua": {
+        "p50Print10x": 46628.47,
+        "pctEmptyBuckets": 0
+      }
+    },
+    {
+      "asset": "EURC",
+      "sdexOnly": {
+        "p50Print10x": 524.37,
+        "pctEmptyBuckets": 0
+      },
+      "withCrossAndAqua": {
+        "p50Print10x": 751.45,
+        "pctEmptyBuckets": 0
+      }
+    },
+    {
+      "asset": "PYUSD",
+      "sdexOnly": {
+        "p50Print10x": 21.24,
+        "pctEmptyBuckets": 10.76
+      },
+      "withCrossAndAqua": {
+        "p50Print10x": 233.02,
+        "pctEmptyBuckets": 3.82
+      }
+    }
+  ]
+}

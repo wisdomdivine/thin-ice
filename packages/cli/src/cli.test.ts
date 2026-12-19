@@ -30,14 +30,21 @@ describe("CLI --json schema", () => {
     }
   });
 
-  it("web/public/report.json replay matches thinice replay yieldblox --json output", () => {
+  it("web/public/report.json replay and dual grades match CLI engine output", async () => {
+    const { computeExploitability, gradeExploitability } = await import("../../engine/src/index.js");
     const cliOut = execFileSync(process.execPath, ["dist/packages/cli/src/index.js", "replay", "yieldblox", "--json"], {
       encoding: "utf8",
     });
     const report = JSON.parse(fs.readFileSync(path.resolve(process.cwd(), "web/public/report.json"), "utf8"));
     assert.deepEqual(report.replay, JSON.parse(cliOut));
     assert.equal(report.meta.mode, "snapshot");
-    assert.ok(report.chartPoints.length >= 6);
+    assert.ok(report.chartPoints.length >= 12);
+    assert.equal(report.dualGrades.length, 4);
+    for (const g of report.dualGrades) {
+      assert.equal(g.sdexOnly.realExposure.grade, gradeExploitability(computeExploitability(report.gradesMeta.refExposureUsd, g.sdexOnly.p50Print10x)));
+      assert.equal(g.withCrossAndAqua.hypothetical10m.grade, gradeExploitability(computeExploitability(report.gradesMeta.hypotheticalExposureUsd, g.withCrossAndAqua.p50Print10x)));
+    }
+    assert.ok(!JSON.stringify(report.gradesMeta.notAssessedExample).includes("CAJJ"));
   });
 });
 
