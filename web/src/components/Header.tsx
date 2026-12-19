@@ -12,9 +12,10 @@ export function Header() {
       <div className="mx-auto flex h-16 max-w-5xl items-center justify-between px-6 md:px-10">
         <a
           href="#top"
-          className="text-[15px] font-semibold tracking-tight text-[#4F46E5]"
+          className="flex items-center gap-2 text-[15px] font-semibold tracking-tight text-[#4F46E5]"
         >
-          Thin Ice
+          <img src="./logo-color.svg" alt="" className="h-5 w-5" />
+          <span>Thin Ice</span>
         </a>
         <a
           href="https://github.com/wisdomdivine/thin-ice"
