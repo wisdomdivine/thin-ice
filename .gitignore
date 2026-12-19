@@ -6,3 +6,5 @@ dist/
 .local-pools.json
 .local-*.md
 scan-*.json
+logs/
+reports/

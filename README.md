@@ -19,7 +19,7 @@ Replays the Feb 22, 2026 YieldBlox exploit from SHA-256-verified pinned fixtures
 ### Other Commands
 
 ```bash
-npm test                                    # builds via pretest, runs 24/24 tests across 8 suites
+npm test                                    # builds via pretest, runs 30/30 tests across 11 suites
 npm run demo:live                           # live 24h metrics for XLM, USDC, EURC, USTRY
 npm run thinice -- replay yieldblox --json  # JSON replay report
 npm run thinice -- metric XLM EURC          # live 24h print_to_move (k=2, 10, 100)
@@ -27,11 +27,14 @@ npm run thinice -- metric USTRY --report    # one-page markdown listing report (
 npm run thinice -- scan <POOL_ID>           # address-based read-only Blend V2 scan (redacted locally)
 npm run thinice -- watch USTRY:GCRYUGD5NVARGXT56XEZI5CIFCQETYHAPQQTHO2O3IQZTHDH4LATMYWC --once
 npm run thinice -- watch --replay           # emit JSONL alerts against YieldBlox fixtures
+npm run thinice -- oracle watch --replay yieldblox --pool historical
+npm run thinice -- oracle watch --pool <POOL_ID> --log logs/oracle-watch.jsonl
+npm run thinice -- oracle audit --days 1    # writes JSON + markdown audit to reports/
 node scripts/generate-web-report.mjs        # regenerate web/public/report.json from CLI + fixtures
 npm run web:setup && npm run web            # install web deps and start local dashboard
 ```
 
-Sample outputs in [examples/](examples/): [`replay.json`](examples/replay.json), [`metric_xlm_eurc.json`](examples/metric_xlm_eurc.json), [`scan_historical_pool.json`](examples/scan_historical_pool.json), [`listing_report_ustry.md`](examples/listing_report_ustry.md).
+Sample outputs in [examples/](examples/): [`replay.json`](examples/replay.json), [`metric_xlm_eurc.json`](examples/metric_xlm_eurc.json), [`scan_historical_pool.json`](examples/scan_historical_pool.json), [`listing_report_ustry.md`](examples/listing_report_ustry.md), [`oracle_alert_example.json`](examples/oracle_alert_example.json), [`oracle_audit_sample_2026_12_19.md`](examples/oracle_audit_sample_2026_12_19.md).
 
 ---
 
@@ -86,7 +89,20 @@ USTRY's collateral factor was set to `0` after the incident; its Feb 21 grade in
 | **Working Product (30)** | `npm ci && npm run demo` runs offline in **`~4s`** (measured `3.45s` in a fresh clone); `.github/workflows/ci.yml` runs typecheck (root + `web/`), tests, demo, and clean-checkout verification; `thinice scan` and `thinice watch` run read-only against mainnet (Protocol 30, `@stellar/stellar-sdk@17.4.0`). |
 | **Innovation (25)** | Distinct from **read-time price guards** (which reject bad ticks at borrow time), **static contract scanners** (which check Soroban code), and **post-incident forensics** (which explain past attacks), Thin Ice scores *pre-attack* listing fragility via `print_to_move` and reproduces Reflector `CALI2BY...` (`fixtures/reflector_week_2026_02_15.json`): **`553/553` (`100%`) exact 14-decimal integer matches** using `MIN_VOLUME = 100` stroops, and **`1,452/1,452`** empty-bucket repeats. |
 | **Market Fit (25)** | Built around three workflows: curators screening collateral (`metric`), risk teams alerting live (`watch`), and auditors attaching deterministic JSON (`replay`/`scan`), with `NOT_ASSESSED` guards for non-DEX-only feeds. **External validation:** none recorded yet. To validate on your own assets, follow [docs/VALIDATION.md](docs/VALIDATION.md). |
-| **Code Quality (20)** | Strict TypeScript, frozen `contracts/types.ts`, zero API keys, **no active pool IDs in tracked files**, `24/24` tests across `8` suites (`engine.test.ts`, `blend.test.ts`, `cli.test.ts`, `watch.test.ts`, `report.test.ts`), SHA-256 fixture manifest, [SECURITY.md](SECURITY.md), [CONTRIBUTING.md](CONTRIBUTING.md). |
+| **Code Quality (20)** | Strict TypeScript, frozen `contracts/types.ts`, zero API keys, **no active pool IDs in tracked files**, `30/30` tests across `11` suites (`engine.test.ts`, `blend.test.ts`, `cli.test.ts`, `watch.test.ts`, `report.test.ts`, `oracle.test.ts`), SHA-256 fixture manifest, [SECURITY.md](SECURITY.md), [CONTRIBUTING.md](CONTRIBUTING.md). |
+
+---
+
+## Oracle Watch
+
+`thinice oracle watch` polls Reflector admin `GC2M2UTZ...` every 30s for new `set_price` transactions (supports both `v1` flat arrays and `v2` `PriceUpdate { mask, prices }`, optional SSE mode noted in docs), deduplicates on `(asset, record ts)`, and emits JSONL alerts matching [docs/alert.schema.json](docs/alert.schema.json). See [docs/ORACLE_FACTS.md](docs/ORACLE_FACTS.md) and [docs/LISTING_GUIDE.md](docs/LISTING_GUIDE.md).
+
+- **YieldBlox replay (`oracle watch --replay yieldblox --pool historical`):**
+  - `2026-02-22T00:15:22Z` **`JUMP`** (`critical`, `100.94x`, tx `56466ad...`, **`5m28s`** before first borrow `00:20:50Z`, redacted `CCCCIQ...GYFS`)
+  - `2026-02-22T00:20:27Z` **`STALE_PRICE_PERSISTS`** (`info`, tx `a374925...`, no second `JUMP`)
+  - `2026-02-22T00:25:24Z` **`RECORD_CORRECTED`** (`info`, tx `1a94a8a...`, reversed to `$1.061296`)
+- **Dec 14-19 holdout (`1,440` pinned `v2` records, [docs/oracle_watch_holdout.json](docs/oracle_watch_holdout.json)):** **`0` `JUMP`, `0` `DEVIATION`, `0` `ORACLE_LIVENESS`** across `XLM[7]`, `EURC[9]`, `USTRY[13]`, `PYUSD[50]`, `yUSDC[2]`. `UNEXPLAINED_CHANGE`: `XLM=0`, `EURC=7`, `yUSDC=7`, `USTRY=272`, `PYUSD=309` (reflects AMM/cross-pair updates in quiet SDEX buckets).
+- **Feb 15-22 `USTRY` full week (`2,006` records):** `1` `JUMP`, `1` `STALE_PRICE_PERSISTS`, `1` `RECORD_CORRECTED`, `1` real 90m `ORACLE_LIVENESS` gap (`2026-02-20T21:25:25Z`, tx `923962d...`), `0` `DEVIATION`, `0` `UNEXPLAINED_CHANGE`.
 
 ---
 
@@ -135,6 +151,7 @@ All three tabs (`Timeline`, `Daily Print-to-Move`, `Grades`) read `web/public/re
 - **Replayed, not claimed prevented:** This repo shows the Feb 2026 YieldBlox exploit **replayed** from public data; it does not claim what an undeployed tool "would have prevented."
 - **AMM scope & Feb controls:** Live `metric` and `scan` combine Horizon SDEX + Classic LPs, cross-pair `asset/XLM` 300s volume, and Aqua AMM **24h average** volume spread uniformly across buckets. Sushi Soroban swaps are not yet indexed. On the Feb 15-21 Daily tab, **XLM is the healthy control** (the clearest contrast in February is `USTRY` vs `XLM`); `EURC` and `PYUSD` rows are *direct USDC pair only; excludes cross-pair and AMM volume that Reflector counts; upper bound on fragility*.
 - **Heuristic labels:** Letter grades (`A-F`) depend on the exposure basis shown on each row; non-DEX-only oracles return `NOT_ASSESSED`. `k=10` is a fixed stress multiple; the multiple an attacker really needs depends on collateral factor and capital, and grades are relative to the exposure basis and are not safety ratings.
+- **Oracle watch limits:** AMM volume is **not modeled live** (so `DEVIATION` and `UNEXPLAINED_CHANGE` use SDEX/Classic LP only); thresholds (`DEVIATION=2%`, `JUMP=3x`) were **tuned after observing the Dec 14 error distribution**; live-log duration is short (use `scripts/com.thinice.oraclewatch.plist` and `scripts/summarize-live-log.mjs`); and the tool performs **no automated on-chain action**.
 - **Disclosure:** Per [SECURITY.md](SECURITY.md), this repo never publishes a ranked list of exploitable live pools.
 
 ## License
