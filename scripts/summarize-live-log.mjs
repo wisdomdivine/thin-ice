@@ -47,6 +47,8 @@ console.log(
       file,
       alertsTotal: lines.length,
       distinctRecordsSeen: recordTs.size,
+      startTime: sortedTs.length ? new Date(sortedTs[0] * 1000).toISOString() : null,
+      endTime: sortedTs.length ? new Date(sortedTs[sortedTs.length - 1] * 1000).toISOString() : null,
       alertsByKind: byKind,
       deviationPct: {
         samples: devs.length,
