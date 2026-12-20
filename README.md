@@ -107,6 +107,7 @@ USTRY's collateral factor was set to `0` after the incident; its Feb 21 grade in
   - `2026-02-22T00:25:24Z` **`RECORD_CORRECTED`** (`info`, tx `1a94a8a...`, reversed to `$1.061296`)
 - **Dec 14-19 holdout (`1,440` pinned `v2` records, [docs/oracle_watch_holdout.json](docs/oracle_watch_holdout.json)):** **`0` `JUMP`, `0` `DEVIATION`, `0` `ORACLE_LIVENESS`** across `XLM[7]`, `EURC[9]`, `USTRY[13]`, `PYUSD[50]`, `yUSDC[2]`. `UNEXPLAINED_CHANGE`: `XLM=0`, `EURC=7`, `yUSDC=7`, `USTRY=272`, `PYUSD=309` (reflects AMM/cross-pair updates in quiet SDEX buckets).
 - **Feb 15-22 `USTRY` full week (`2,006` records):** `1` `JUMP`, `1` `STALE_PRICE_PERSISTS`, `1` `RECORD_CORRECTED`, `1` real 90m `ORACLE_LIVENESS` gap (`2026-02-20T21:25:25Z`, tx `923962d...`), `0` `DEVIATION`, `0` `UNEXPLAINED_CHANGE`.
+- **Live log evidence ([`evidence/oracle_watch_live_summary_2026_12_20.json`](evidence/oracle_watch_live_summary_2026_12_20.json)):** Single `--once` live run only (**`45` minutes**, `2026-12-20T14:10Z` to `14:55Z`, `10` records, **`0` warning/critical**, `23` `THIN_BUCKET`, `1` `UNEXPLAINED_CHANGE`, deviation `p50=0.1347%` / `max=0.1831%`, longest gap `300s`). No continuous multi-day log has been collected yet.
 
 ---
 
@@ -132,9 +133,9 @@ Price guards like CrossCheck and Parallax refuse a bad price at read time. Thin 
 
 ### Dashboard Data Provenance
 
-All three tabs (`Timeline`, `Daily Print-to-Move`, `Grades`) read `web/public/report.json`, generated strictly by `node scripts/generate-web-report.mjs`. `cli.test.ts` asserts `web/public/report.json` replay and dual grades match CLI engine output (`computeExploitability` / `gradeExploitability`). The dashboard uses zero CDN fonts, zero API keys, and **no active pool addresses**.
+The core tabs (`Timeline`, `Daily`, `Grades`, `Simulator`, `Load output`, `Threshold lab`) read `web/public/report.json` and lazy-loaded `web/public/data/*.json`, generated strictly by `node scripts/generate-web-report.mjs`. `cli.test.ts` asserts `web/public/report.json` replay and dual grades match CLI engine output (`computeExploitability` / `gradeExploitability`). The dashboard uses zero CDN fonts, zero API keys, and **no active pool addresses**.
 
-### Interactive Dashboard (`feat/web-interactive`)
+### Interactive Dashboard
 
 - **Offline (default):**
   - **Replay Scrubber (`Timeline`):** slider + play/pause (`ArrowLeft`/`ArrowRight`/`Space`), jump buttons to each event, live cursor on the step-after chart, active alerts, time to first borrow, and hedged `On-Ice` note.
@@ -169,7 +170,7 @@ All three tabs (`Timeline`, `Daily Print-to-Move`, `Grades`) read `web/public/re
 - **Replayed, not claimed prevented:** This repo shows the Feb 2026 YieldBlox exploit **replayed** from public data; it does not claim what an undeployed tool "would have prevented."
 - **AMM scope & Feb controls:** Live `metric` and `scan` combine Horizon SDEX + Classic LPs, cross-pair `asset/XLM` 300s volume, and Aqua AMM **24h average** volume spread uniformly across buckets. Sushi Soroban swaps are not yet indexed. On the Feb 15-21 Daily tab, **XLM is the healthy control** (the clearest contrast in February is `USTRY` vs `XLM`); `EURC` and `PYUSD` rows are *direct USDC pair only; excludes cross-pair and AMM volume that Reflector counts; upper bound on fragility*.
 - **Heuristic labels:** Letter grades (`A-F`) depend on the exposure basis shown on each row; non-DEX-only oracles return `NOT_ASSESSED`. `k=10` is a fixed stress multiple; the multiple an attacker really needs depends on collateral factor and capital, and grades are relative to the exposure basis and are not safety ratings.
-- **Oracle watch limits:** AMM volume is **not modeled live** (so `DEVIATION` and `UNEXPLAINED_CHANGE` use SDEX/Classic LP only); thresholds (`DEVIATION=2%`, `JUMP=3x`) were **tuned after observing the Dec 14 error distribution**; live-log duration is short (use `scripts/com.thinice.oraclewatch.plist` and `scripts/summarize-live-log.mjs`); and the tool performs **no automated on-chain action**.
+- **Oracle watch limits:** AMM volume is **not modeled live** (so `DEVIATION` and `UNEXPLAINED_CHANGE` use SDEX/Classic LP only); thresholds (`DEVIATION=2%`, `JUMP=3x`) were **tuned after observing the Dec 14 error distribution**; live-log duration is short (`45m` `--once` snapshot in [`evidence/`](evidence/oracle_watch_live_summary_2026_12_20.json); use `scripts/com.thinice.oraclewatch.plist` for continuous collection); and the tool performs **no automated on-chain action**. See [docs/FUTURE_WORK.md](docs/FUTURE_WORK.md) (*NOT BUILT*) and [docs/RELEASE_CHECKLIST.md](docs/RELEASE_CHECKLIST.md).
 - **Disclosure:** Per [SECURITY.md](SECURITY.md), this repo never publishes a ranked list of exploitable live pools.
 
 ## License

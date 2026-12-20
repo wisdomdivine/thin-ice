@@ -1,0 +1,18 @@
+{
+  "file": "logs/oracle-watch.jsonl",
+  "alertsTotal": 24,
+  "distinctRecordsSeen": 10,
+  "startTime": "2026-12-20T14:10:00.000Z",
+  "endTime": "2026-12-20T14:55:00.000Z",
+  "alertsByKind": {
+    "THIN_BUCKET": 23,
+    "UNEXPLAINED_CHANGE": 1
+  },
+  "deviationPct": {
+    "samples": 23,
+    "p50": 0.1347,
+    "p95": 0.183,
+    "max": 0.1831
+  },
+  "longestGapSec": 300
+}
