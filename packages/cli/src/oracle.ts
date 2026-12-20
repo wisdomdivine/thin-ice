@@ -234,8 +234,8 @@ export async function runLiveOracleWatch(opts: {
       watched.push({ code: found.code, issuer: found.issuer, index: found.index });
     }
   } else {
-    // Default core watched set (verified indices in fixtures/oracle_assets.json)
-    const defaultIdxs = [7, 9, 13, 50];
+    // Default core watched set (verified indices in fixtures/oracle_assets.json: yUSDC, XLM, EURC, USTRY, PYUSD)
+    const defaultIdxs = [2, 7, 9, 13, 50];
     watched = cache.assets
       .filter((a: OracleAssetEntry) => defaultIdxs.includes(a.index))
       .map((a: OracleAssetEntry) => ({ code: a.code, issuer: a.issuer, index: a.index }));

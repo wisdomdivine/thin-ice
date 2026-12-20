@@ -16,7 +16,11 @@
     "thinice": "node dist/packages/cli/src/index.js",
     "web:setup": "npm --prefix web ci",
     "web": "npm --prefix web run dev",
-    "web:build": "npm --prefix web run build"
+    "web:build": "npm --prefix web run build",
+    "jobs:install": "bash scripts/install-launchd.sh",
+    "jobs:status": "launchctl list | grep thinice || echo 'No thinice launchd jobs loaded'",
+    "jobs:uninstall": "bash scripts/uninstall-launchd.sh",
+    "evidence": "node scripts/run-evidence.mjs"
   },
   "dependencies": {
     "@stellar/stellar-sdk": "17.4.0"
