@@ -19,8 +19,8 @@ const PAIRS = [
   { asset: "USTRY", code: "USTRY", issuer: "GCRYUGD5NVARGXT56XEZI5CIFCQETYHAPQQTHO2O3IQZTHDH4LATMYWC" },
 ];
 
-const OUT_DIR = path.resolve(process.cwd(), "fixtures/orderbook-log");
-const OUT_FILE = path.join(OUT_DIR, "snapshots.jsonl");
+const OUT_FILE = path.resolve(process.cwd(), process.argv[2] ?? "logs/orderbook/snapshots.jsonl");
+const OUT_DIR = path.dirname(OUT_FILE);
 fs.mkdirSync(OUT_DIR, { recursive: true });
 
 // Load previous snapshot keys per asset for EXTREME_OFFER_NEW detection
@@ -127,4 +127,4 @@ for (const p of PAIRS) {
 }
 
 fs.appendFileSync(OUT_FILE, rows.map((r) => JSON.stringify(r)).join("\n") + "\n", "utf8");
-console.log(`Appended ${rows.length} orderbook snapshots at ${ts} -> fixtures/orderbook-log/snapshots.jsonl`);
+console.log(`Appended ${rows.length} orderbook snapshots at ${ts} -> ${OUT_FILE}`);

@@ -8,6 +8,7 @@
     <array>
       <string>/opt/homebrew/bin/node</string>
       <string>scripts/record-orderbook.mjs</string>
+      <string>logs/orderbook/snapshots.jsonl</string>
     </array>
     <key>WorkingDirectory</key>
     <string>.</string>
