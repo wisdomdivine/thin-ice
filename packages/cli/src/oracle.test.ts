@@ -5,6 +5,7 @@ import path from "node:path";
 import { decodeMaskPrices, loadOracleAssets, findOracleAsset } from "../../data/src/oracle.js";
 import {
   DEFAULT_POOL_RUNBOOK,
+  meetsMinSeverity,
   OracleWatchEvaluator,
   REFLECTOR_UPDATE_TX_0015,
   REFLECTOR_UPDATE_TX_0020,
@@ -87,6 +88,34 @@ describe("thinice oracle watch replay (YieldBlox Feb 22, 2026)", () => {
       () => ({ trades: 1, usdVolume: 500, expectedPrice: 1 })
     );
     assert.ok(gap.some((a) => a.kind === "ORACLE_LIVENESS"));
+  });
+
+  it("fires DEVIATION on synthetic divergence (>2%) and marks UNEXPLAINED_CHANGE/THIN_BUCKET as info", () => {
+    const ev = new OracleWatchEvaluator();
+    const asset = [{ code: "XLM", issuer: null, index: 7 }];
+    // Record says $1.05, expected public VWAP is $1.00 -> 5% divergence (>2%)
+    const alerts1 = ev.evaluateRecord(
+      { tsSec: 1771719000, ledger: 1, createdAt: "2026-02-22T00:10:00Z", txHash: "dev1", prices: { "7": "105000000000000" } },
+      asset,
+      () => ({ trades: 10, usdVolume: 5000, expectedPrice: 1.0 })
+    );
+    const dev = alerts1.find((a) => a.kind === "DEVIATION");
+    assert.ok(dev, "expected DEVIATION alert");
+    assert.equal(dev.severity, "warning");
+    assert.equal(dev.deviationPct, 5);
+
+    // Record changes to $1.06 with 0 public trades -> UNEXPLAINED_CHANGE (info)
+    const alerts2 = ev.evaluateRecord(
+      { tsSec: 1771719300, ledger: 2, createdAt: "2026-02-22T00:15:00Z", txHash: "dev2", prices: { "7": "106000000000000" } },
+      asset,
+      () => ({ trades: 0, usdVolume: 0, expectedPrice: null })
+    );
+    const unexp = alerts2.find((a) => a.kind === "UNEXPLAINED_CHANGE");
+    assert.ok(unexp, "expected UNEXPLAINED_CHANGE");
+    assert.equal(unexp.severity, "info");
+    assert.equal(meetsMinSeverity("info", "warning"), false);
+    assert.equal(meetsMinSeverity("warning", "warning"), true);
+    assert.equal(meetsMinSeverity("critical", "warning"), true);
   });
 });
 

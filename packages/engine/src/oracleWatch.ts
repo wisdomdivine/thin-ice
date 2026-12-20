@@ -230,7 +230,7 @@ export class OracleWatchEvaluator {
         alerts.push({
           ...base,
           kind: "UNEXPLAINED_CHANGE",
-          severity: "warning",
+          severity: "info",
           evidence: `Record changed $${prevUsd?.toFixed(6)} -> $${priceUsd.toFixed(6)} with 0 public SDEX/Classic trades in bucket`,
         });
       }
@@ -256,4 +256,17 @@ export class OracleWatchEvaluator {
 export function redactPoolId(id: string, full: boolean): string {
   if (full) return id;
   return `${id.slice(0, 6)}...${id.slice(-4)}`;
+}
+
+const SEVERITY_RANK: Record<OracleAlertSeverity, number> = {
+  info: 0,
+  warning: 1,
+  critical: 2,
+};
+
+export function meetsMinSeverity(
+  severity: OracleAlertSeverity,
+  minSeverity: OracleAlertSeverity = "warning"
+): boolean {
+  return SEVERITY_RANK[severity] >= SEVERITY_RANK[minSeverity];
 }

@@ -88,6 +88,13 @@ type ReportData = {
     feb21EmptyPct: number;
   };
   chartPoints: ChartPoint[];
+  oracleWatchEvents?: {
+    t: string;
+    kind: string;
+    severity: string;
+    evidence: string;
+    record: { ts: number; price: number; ledger: number; txHash: string };
+  }[];
   dailyControls: DailyControlRow[];
   dualGrades: DualGradeRow[];
   gradesMeta: {
@@ -467,11 +474,11 @@ export function App() {
               <div className="mb-5 flex flex-wrap items-center gap-6 text-[13px] text-[#6B7280]">
                 <span className="flex items-center gap-2">
                   <span className="h-2 w-2 rounded-full bg-[#4F46E5]" />
-                  Visible from public trades
+                  Trade-based early signals (public trades)
                 </span>
                 <span className="flex items-center gap-2">
                   <span className="h-2 w-2 rounded-full bg-[#0D9488]" />
-                  Visible on-chain
+                  Record-based (visible on-chain)
                 </span>
               </div>
               <div className="flex flex-col gap-3">
@@ -480,13 +487,45 @@ export function App() {
                     key={`${ev.t}-${ev.kind}`}
                     index={i}
                     accent={ev.visibility === "on_chain" ? "#0D9488" : "#4F46E5"}
-                    title={ev.kind}
+                    title={`${ev.kind}${ev.visibility === "public_trades" ? " (trade-based)" : ""}`}
                     subtitle={ev.detail}
                     meta={formatLead(ev)}
                     onClick={() => setOverlay({ kind: "event", data: ev })}
                   />
                 ))}
               </div>
+
+              {report.oracleWatchEvents && report.oracleWatchEvents.length > 0 && (
+                <div className="mt-8">
+                  <h2 className="mb-3 text-[15px] font-medium text-[#1E2433]">
+                    Oracle Watch Alerts (generated from oracle watch --replay)
+                  </h2>
+                  <div className="flex flex-col gap-3">
+                    {report.oracleWatchEvents.map((ow, i) => (
+                      <RowCard
+                        key={`${ow.t}-${ow.kind}`}
+                        index={i}
+                        accent="#0D9488"
+                        title={`${ow.kind} (${ow.severity})`}
+                        subtitle={ow.evidence}
+                        meta={`${ow.t.slice(11, 19)} UTC`}
+                        onClick={() =>
+                          setOverlay({
+                            kind: "event",
+                            data: {
+                              t: ow.t,
+                              kind: ow.kind,
+                              visibility: "on_chain",
+                              txHash: ow.record.txHash,
+                              detail: ow.evidence,
+                            },
+                          })
+                        }
+                      />
+                    ))}
+                  </div>
+                </div>
+              )}
             </motion.section>
           )}
 

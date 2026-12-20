@@ -1,8 +1,8 @@
 {
   "meta": {
-    "generatedAt": "2026-12-19T21:31:55.049Z",
-    "gitCommit": "57406cf",
-    "manifestSha256": "1406769d51fd16412e7a4d77ab9a6113de6dcb24ce09c272613bc8b787e03875",
+    "generatedAt": "2026-12-19T21:41:00.076Z",
+    "gitCommit": "f1fa1ee",
+    "manifestSha256": "d29c11b84a96740314289624bb6cb2581f56a06a0d82e660cb7086e406142042",
     "mode": "snapshot"
   },
   "replay": {
@@ -230,6 +230,98 @@
       "txHash": "fd5306c44c2d56917f42e007e16447dfc8ef8871d528be5e107ba22ec303d7cc",
       "onchainUsd": 1.06129555648952,
       "predictedUsd": null
+    }
+  ],
+  "oracleWatchEvents": [
+    {
+      "t": "2026-02-22T00:15:22Z",
+      "asset": {
+        "code": "USTRY",
+        "issuer": "GCRYUGD5NVARGXT56XEZI5CIFCQETYHAPQQTHO2O3IQZTHDH4LATMYWC",
+        "index": 13
+      },
+      "record": {
+        "ts": 1771719300,
+        "price": 106.73728301028136,
+        "txHash": "56466ad66cd5c49a251b9f1c7c0cf6b1b2f62d121b58ff856e2b43673b22be51"
+      },
+      "previous": 1.05742379403813,
+      "expected": 106.73728301028136,
+      "deviationPct": 0,
+      "bucket": {
+        "trades": 1,
+        "usdVolume": 5.34757
+      },
+      "pool": {
+        "poolId": "CCCCIQ...GYFS",
+        "poolStatus": "on_ice",
+        "cFactor": 0,
+        "exposureBasisUsd": 10842256,
+        "runbook": "Pool admin: consider set_status(On_Ice); borrowing is disabled while On-Ice (Blend docs). Not tested by this tool."
+      },
+      "kind": "JUMP",
+      "severity": "critical",
+      "evidence": "Record price $106.737283 is 100.94x previous $1.057424 (threshold >=3x or <=0.33x)"
+    },
+    {
+      "t": "2026-02-22T00:20:27Z",
+      "asset": {
+        "code": "USTRY",
+        "issuer": "GCRYUGD5NVARGXT56XEZI5CIFCQETYHAPQQTHO2O3IQZTHDH4LATMYWC",
+        "index": 13
+      },
+      "record": {
+        "ts": 1771719600,
+        "price": 106.73728301028136,
+        "txHash": "a37492555ca2d6c9803718665dba28b2f72a4236277c8dfcb36bf508880d96b3"
+      },
+      "previous": 106.73728301028136,
+      "expected": null,
+      "deviationPct": null,
+      "bucket": {
+        "trades": 0,
+        "usdVolume": 0
+      },
+      "pool": {
+        "poolId": "CCCCIQ...GYFS",
+        "poolStatus": "on_ice",
+        "cFactor": 0,
+        "exposureBasisUsd": 10842256,
+        "runbook": "Pool admin: consider set_status(On_Ice); borrowing is disabled while On-Ice (Blend docs). Not tested by this tool."
+      },
+      "kind": "STALE_PRICE_PERSISTS",
+      "severity": "info",
+      "evidence": "Anomalous price $106.737283 repeated unchanged (carry-forward)"
+    },
+    {
+      "t": "2026-02-22T00:25:24Z",
+      "asset": {
+        "code": "USTRY",
+        "issuer": "GCRYUGD5NVARGXT56XEZI5CIFCQETYHAPQQTHO2O3IQZTHDH4LATMYWC",
+        "index": 13
+      },
+      "record": {
+        "ts": 1771719900,
+        "price": 1.06129555648952,
+        "txHash": "1a94a8a3f03bdff595caef764404d3d2b6a1e05c1bd276a82d9d6122eedf37ca"
+      },
+      "previous": 106.73728301028136,
+      "expected": 1.06129555648952,
+      "deviationPct": 0,
+      "bucket": {
+        "trades": 8,
+        "usdVolume": 162378.307672
+      },
+      "pool": {
+        "poolId": "CCCCIQ...GYFS",
+        "poolStatus": "on_ice",
+        "cFactor": 0,
+        "exposureBasisUsd": 10842256,
+        "runbook": "Pool admin: consider set_status(On_Ice); borrowing is disabled while On-Ice (Blend docs). Not tested by this tool."
+      },
+      "kind": "RECORD_CORRECTED",
+      "severity": "info",
+      "evidence": "Anomalous price $106.737283 reversed to $1.061296"
     }
   ],
   "dailyControls": [
@@ -549,6 +641,14 @@
     {
       "name": "metric_xlm_eurc.json",
       "url": "./samples/metric_xlm_eurc.json"
+    },
+    {
+      "name": "oracle_alert_example.json",
+      "url": "./samples/oracle_alert_example.json"
+    },
+    {
+      "name": "oracle_audit_sample_2026_12_19.md",
+      "url": "./samples/oracle_audit_sample_2026_12_19.md"
     },
     {
       "name": "replay.json",

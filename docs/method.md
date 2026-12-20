@@ -3,10 +3,8 @@
 ## 1. Reflector Stellar-DEX Oracle Mechanics (Primary Sources)
 - **Contract:** `CALI2BYU2JE6WVRUFYTS6MSBNEHGJ35P4AVCZYF3B6QOE3QKOB2PLE6M` (14 decimals, 300s resolution, admin `GC2M2UTZ57GSENZBTPMLPB6QSAL2USIPHMXSUCT2I3V24GYWF3EI6RFA`).
 - **Volume sources:** `reflector-network/reflector-stellar-connector` (`src/index.js:55-82`) aggregates SDEX order-book trades (`getDexVolumes`), AMM pools (`getPoolVolumes` - Stellar Classic, Aqua, Sushi), and cross pairs (`normalizeCrossVolumes`).
-- **Aggregation formula:** `src/utils.js:24-35` computes period **VWAP** in BigInt:
-  ```ts
-  volume * 10n ** 14n / quoteVolume
-  ```
+- **Aggregation formula:** `src/utils.js:24-35` computes period **VWAP** in BigInt (`quoteVolume * 10n ** 14n / baseVolume` for price of base in quote terms).
+  **Worked example (YieldBlox `00:10` bucket):** `5.3475699 USDC` (`53475699n` stroops) / `0.0501003 USTRY` (`501003n` stroops) → `53475699n * 10n ** 14n / 501003n = 10673728301028137n` (`$106.73728301028137`).
   When a period has zero volume, `getVWAP` returns `0n` (`reflector-contract/oracle/src/prices.rs:45-71` checks the history bitmask for updated periods; see carry-forward note below for live `CALI2BY...` behavior).
 - **Timestamp mapping (reconciled with live on-chain `set_price` txs):**
   - `reflector-network/reflector-node` (`src/domain/prices/price-manager.js:184-201`): `getConcensusData` starts at `currentTimestamp = timestamp - timeframe`, increments by `minute`, and loops `while (currentTimestamp < timestamp)` - so a **`set_price(timestamp)` record carries the preceding window `(timestamp - timeframe, timestamp]`** (stamped at bucket **END**, `t1 = t0 + 300`).
@@ -17,13 +15,10 @@
 - **Full-week oracle reproduction (`2026-02-15T00:00Z` to `2026-02-22T01:00Z`, `fixtures/reflector_week_2026_02_15.json`):**
   - Records decoded: **`2,006`** | USTRY/USDC trades: **`1,035`** (`3` filtered by `MIN_VOLUME = 100` stroops) | Active buckets compared: **`553`**
   - **Exact 14-decimal integer matches:** **`553 / 553` (`100.00%`)** | **Misses:** **`0`** | **Mean absolute error:** **`0%`**.
-- **Out-of-sample check (`2026-12-05T00:00Z` to `06:00Z`, 72 `v2 PriceUpdate { mask, prices }` records, SDEX/LP only, no rule changes):**
-  - Reflector upgraded `set_price` from a flat array to `PriceUpdate { mask: Bytes(32), prices: Vec<i128> }`.
-  - **`PYUSD`:** `0/35` exact, `p50` err `0.0519%`, max `0.1068%` (approximate - Aqua AMM & cross-pair volume not in Horizon `/trades`).
-  - **`XLM`:** `0/2` exact (page-capped), `p50` err `0.2648%` (approximate - Aqua AMM & cross-pair volume).
-  - **`USTRY`:** `0/67` exact, `p50` err `0.4722%`, max `0.5844%` (approximate - `USTRY` now has 6 Aqua AMM pools).
-  - **`EURC`:** unverified index in Dec 2026 (`index 6` returned a `110.5%` offset; excluded until index mapping is verified).
-  - **Conclusion:** Exact 14-decimal SDEX reproduction holds when SDEX+Classic LPs are the sole venue (`USTRY` Feb 2026); once Aqua/Soroban AMMs contribute swaps (`Dec 2026`), SDEX-only VWAP is an **approximation** (`0.05%-0.47%` median error).
+- **Out-of-sample check:** Superseded by the **Dec 14, 2026 decisive test** below (`288/288` `v2` records, no Horizon page cap, pinned AMM events; exact figures in `docs/decisive_test_dec14_results.json`).
+- **Oracle watch rule severities & `DEVIATION` scope:**
+  - `UNEXPLAINED_CHANGE` and `THIN_BUCKET` have severity **`info`** because quiet SDEX buckets move via AMM/cross-pair volume (`Dec 14-19` holdout: `USTRY` `UNEXPLAINED_CHANGE=272`, `PYUSD` `309`, `EURC` `7`, `yUSDC` `7`, `XLM` `0`). `--min-severity` defaults to **`warning`**, so webhooks and default output exclude `info`.
+  - **`DEVIATION`** detects divergence between a published record and public SDEX/Classic trades (e.g., operator or data-pipeline error), **not** manipulation visible in trades (that is `JUMP`). `DEVIATION` has **no historical positive**; it is covered by a synthetic unit test in `packages/cli/src/oracle.test.ts`.
 - **Empirical persistence metric (replaces independence assumption):**
   From the measured repeat-run-length distribution across all `2,006` records (`1`: 239 runs, `2`: 96, `3`: 54, `4`: 36, `5`: 32, `6`: 20, `7`: 12, `8`: 14, `9`: 6, `10+`: 44; longest run: **`35` consecutive 300s periods** = 2h 55m):
   - **Empirical `P(survives >= 2 periods)` = `56.78%`** *(lower than naive i.i.d. `72.97%` because trades cluster).*
