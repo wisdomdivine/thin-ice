@@ -1,6 +1,7 @@
 import { describe, it } from "node:test";
 import assert from "node:assert/strict";
 import fs from "node:fs";
+import os from "node:os";
 import path from "node:path";
 import { decodeMaskPrices, loadOracleAssets, findOracleAsset } from "../../data/src/oracle.js";
 import {
@@ -12,7 +13,13 @@ import {
   REFLECTOR_UPDATE_TX_0025,
   YIELDBLOX_POOL_HISTORICAL_ON_ICE,
 } from "../../engine/src/index.js";
-import { formatAuditMarkdown, runOracleAuditFromRecords, runOracleWatchReplayYieldBlox } from "./oracle.js";
+import {
+  createOracleWatchPoller,
+  fetchJsonRetry,
+  formatAuditMarkdown,
+  runOracleAuditFromRecords,
+  runOracleWatchReplayYieldBlox,
+} from "./oracle.js";
 
 describe("oracle assets & v2 mask decoding", () => {
   it("resolves EURC symbol collision by CODE:ISSUER (index 9 Circle vs index 6 other)", () => {
@@ -141,5 +148,106 @@ describe("thinice oracle audit", () => {
     assert.ok(md.includes("# Oracle Audit Report"));
     assert.ok(md.includes("XLM"));
     assert.ok(md.includes("USTRY"));
+  });
+});
+
+describe("oracle watch robustness (cursor, heartbeat, 429 backoff)", () => {
+  it("resumes from stored cursor after 20m downtime with no false ORACLE_LIVENESS, no missed records, and no duplicates", async () => {
+    const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), "thinice-ow-"));
+    try {
+      const cursorPath = path.join(tmpDir, "oracle-watch.cursor");
+      const heartbeatPath = path.join(tmpDir, "oracle-watch.heartbeat.jsonl");
+      const watched = [{ code: "USTRY", issuer: "GCRYUGD5NVARGXT56XEZI5CIFCQETYHAPQQTHO2O3IQZTHDH4LATMYWC", index: 13 }];
+      const baseTs = 1797775800;
+      const makeOp = (i: number) => ({
+        paging_token: `tok_${i}`,
+        tsSec: baseTs + i * 300,
+        ledger: 66096889 + i * 60,
+        createdAt: new Date((baseTs + i * 300) * 1000).toISOString(),
+        txHash: `tx_${i}`,
+        prices: { "13": "108000000000000" },
+      });
+
+      let clockMs = baseTs * 1000;
+      const emitted1: any[] = [];
+      const poller1 = createOracleWatchPoller({
+        watched,
+        minSeverity: "info",
+        cursorPath,
+        heartbeatPath,
+        now: () => clockMs,
+        fetchJson: async () => ({ _embedded: { records: [makeOp(0)] } }),
+        decodeOp: (op) => op,
+        fetchBucket: async () => ({ trades: 2, usdVolume: 10, expectedPrice: 1.08 }),
+        emit: (a) => { emitted1.push(a); },
+      });
+      poller1.recordStart();
+      await poller1.pollOnce();
+      assert.equal(poller1.getState().cursor, "tok_0");
+      assert.equal(poller1.getState().recordsSeen, 1);
+
+      // Simulate 20-minute local process downtime while oracle continued updating every 5 minutes (tok_1..tok_4)
+      clockMs += 20 * 60 * 1000;
+      const emitted2: any[] = [];
+      const poller2 = createOracleWatchPoller({
+        watched,
+        minSeverity: "info",
+        cursorPath,
+        heartbeatPath,
+        now: () => clockMs,
+        fetchJson: async (url) => {
+          if (url.includes("cursor=tok_0")) {
+            return { _embedded: { records: [makeOp(1), makeOp(2), makeOp(3), makeOp(4)] } };
+          }
+          // Second poll returns same tail op to confirm deduplication
+          if (url.includes("cursor=tok_4")) {
+            return { _embedded: { records: [makeOp(4)] } };
+          }
+          return { _embedded: { records: [] } };
+        },
+        decodeOp: (op) => op,
+        fetchBucket: async () => ({ trades: 2, usdVolume: 10, expectedPrice: 1.08 }),
+        emit: (a) => { emitted2.push(a); },
+      });
+      const startEntry = poller2.recordStart();
+      assert.equal(startEntry.event, "START");
+      assert.equal(startEntry.cursor, "tok_0");
+      assert.equal(startEntry.cursorAgeSec, 1200);
+
+      await poller2.pollOnce();
+      await poller2.pollOnce(); // duplicate replay check
+
+      assert.equal(poller2.getState().cursor, "tok_4");
+      assert.equal(emitted2.filter((a) => a.kind === "ORACLE_LIVENESS").length, 0, "must not fire false ORACLE_LIVENESS on local downtime");
+      const uniqueTs = new Set(emitted2.map((a) => a.record.ts));
+      assert.equal(uniqueTs.size, 4, "must catch up all 4 missed records");
+      assert.equal(emitted2.length, 4, "must not emit duplicate alerts");
+    } finally {
+      fs.rmSync(tmpDir, { recursive: true, force: true });
+    }
+  });
+
+  it("survives simulated 120s network failure and Horizon 429 responses with exponential backoff", async () => {
+    const delays: number[] = [];
+    let attempt = 0;
+    const fakeFetch = (async () => {
+      attempt++;
+      if (attempt === 1) throw new Error("ETIMEDOUT (simulated network outage)");
+      if (attempt === 2) return new Response("rate limited", { status: 429 });
+      if (attempt === 3) return new Response("server error", { status: 503 });
+      return new Response(JSON.stringify({ ok: true }), { status: 200 });
+    }) as typeof fetch;
+
+    const data = await fetchJsonRetry("https://horizon.stellar.org/test", {
+      retries: 5,
+      baseBackoffMs: 1000,
+      fetchImpl: fakeFetch,
+      sleep: async (ms) => {
+        delays.push(ms);
+      },
+    });
+    assert.deepEqual(data, { ok: true });
+    assert.equal(attempt, 4);
+    assert.deepEqual(delays, [1000, 2000, 4000]);
   });
 });

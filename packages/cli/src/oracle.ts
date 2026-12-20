@@ -35,23 +35,87 @@ import { HORIZON_MAINNET, USDC_ISSUER } from "./watch.js";
 const USTRY_ISSUER = "GCRYUGD5NVARGXT56XEZI5CIFCQETYHAPQQTHO2O3IQZTHDH4LATMYWC";
 const HIST_EXPOSURE_USD = 10_842_256;
 
-async function fetchJsonRetry(url: string, retries = 4): Promise<any> {
+export type FetchJsonFn = (url: string) => Promise<any>;
+export type SleepFn = (ms: number) => Promise<void>;
+
+export type StoredCursor = {
+  cursor: string;
+  updatedAt: string;
+  lastLedger: number | null;
+  recordsSeen: number;
+};
+
+export type HeartbeatEntry = {
+  t: string;
+  event?: "START";
+  cursor?: string | null;
+  cursorAgeSec?: number | null;
+  lastLedger: number | null;
+  recordsSeen: number;
+  error?: string;
+};
+
+function defaultSleep(ms: number): Promise<void> {
+  return new Promise((z) => setTimeout(z, ms));
+}
+
+export async function fetchJsonRetry(
+  url: string,
+  opts?: { retries?: number; baseBackoffMs?: number; fetchImpl?: typeof fetch; sleep?: SleepFn }
+): Promise<any> {
+  const retries = opts?.retries ?? 4;
+  const baseBackoffMs = opts?.baseBackoffMs ?? 500;
+  const fetchImpl = opts?.fetchImpl ?? fetch;
+  const sleep = opts?.sleep ?? defaultSleep;
   let lastErr: unknown;
   for (let i = 0; i < retries; i++) {
     try {
-      const r = await fetch(url);
+      const r = await fetchImpl(url);
       if (r.status === 429 || r.status >= 500) {
-        await new Promise((z) => setTimeout(z, 500 * Math.pow(2, i)));
+        lastErr = new Error(`HTTP ${r.status} for ${url}`);
+        await sleep(baseBackoffMs * Math.pow(2, i));
         continue;
       }
       if (!r.ok) throw new Error(`HTTP ${r.status} for ${url}`);
       return await r.json();
     } catch (err) {
       lastErr = err;
-      await new Promise((z) => setTimeout(z, 500 * Math.pow(2, i)));
+      await sleep(baseBackoffMs * Math.pow(2, i));
     }
   }
   throw lastErr instanceof Error ? lastErr : new Error(String(lastErr));
+}
+
+export function readStoredCursor(cursorPath: string): StoredCursor | null {
+  if (!fs.existsSync(cursorPath)) return null;
+  const raw = fs.readFileSync(cursorPath, "utf8").trim();
+  if (!raw) return null;
+  try {
+    const parsed = JSON.parse(raw) as Partial<StoredCursor>;
+    if (typeof parsed.cursor === "string" && parsed.cursor.length > 0) {
+      return {
+        cursor: parsed.cursor,
+        updatedAt: typeof parsed.updatedAt === "string" ? parsed.updatedAt : "",
+        lastLedger: typeof parsed.lastLedger === "number" ? parsed.lastLedger : null,
+        recordsSeen: typeof parsed.recordsSeen === "number" ? parsed.recordsSeen : 0,
+      };
+    }
+  } catch {
+    // Support plain paging_token text file fallback
+  }
+  return { cursor: raw, updatedAt: "", lastLedger: null, recordsSeen: 0 };
+}
+
+export function writeStoredCursor(cursorPath: string, data: StoredCursor): void {
+  fs.mkdirSync(path.dirname(cursorPath), { recursive: true });
+  const tmp = `${cursorPath}.tmp`;
+  fs.writeFileSync(tmp, JSON.stringify(data) + "\n", "utf8");
+  fs.renameSync(tmp, cursorPath);
+}
+
+export function appendHeartbeat(heartbeatPath: string, entry: HeartbeatEntry): void {
+  fs.mkdirSync(path.dirname(heartbeatPath), { recursive: true });
+  fs.appendFileSync(heartbeatPath, JSON.stringify(entry) + "\n", "utf8");
 }
 
 function buildBucketMap(trades: RawTrade[]): Map<number, BucketInfo> {
@@ -187,11 +251,152 @@ async function fetchBucketTradesForAsset(
   return { trades, usdVolume, expectedPrice };
 }
 
+export type OracleWatchPollerDeps = {
+  watched: WatchedOracleAsset[];
+  evaluator?: OracleWatchEvaluator;
+  minSeverity?: OracleAlertSeverity;
+  cursorPath: string;
+  heartbeatPath: string;
+  fetchJson: FetchJsonFn;
+  decodeOp?: (op: any) => DecodedSetPriceRecord | null;
+  fetchBucket?: (asset: WatchedOracleAsset, bucketStartSec: number) => Promise<BucketInfo>;
+  emit?: (alert: OracleAlert) => Promise<void> | void;
+  now?: () => number;
+};
+
+export function createOracleWatchPoller(deps: OracleWatchPollerDeps): {
+  recordStart: () => HeartbeatEntry;
+  pollOnce: () => Promise<{ opsProcessed: number; recordsSeen: number; lastLedger: number | null; cursor: string | null }>;
+  getState: () => { cursor: string | null; lastLedger: number | null; recordsSeen: number };
+} {
+  const evaluator = deps.evaluator ?? new OracleWatchEvaluator();
+  const minSev = deps.minSeverity ?? "warning";
+  const decodeOp = deps.decodeOp ?? decodeSetPriceOperation;
+  const fetchBucket = deps.fetchBucket ?? (async () => ({ trades: 0, usdVolume: 0, expectedPrice: null }));
+  const emit = deps.emit ?? (() => {});
+  const now = deps.now ?? (() => Date.now());
+
+  const stored = readStoredCursor(deps.cursorPath);
+  let cursor: string | null = stored?.cursor ?? null;
+  let cursorUpdatedAt = stored?.updatedAt ?? "";
+  let lastLedger: number | null = stored?.lastLedger ?? null;
+  let recordsSeen = stored?.recordsSeen ?? 0;
+
+  const recordStart = (): HeartbeatEntry => {
+    const nowMs = now();
+    const updatedMs = cursorUpdatedAt ? Date.parse(cursorUpdatedAt) : NaN;
+    const cursorAgeSec = Number.isFinite(updatedMs) ? Math.max(0, Math.round((nowMs - updatedMs) / 1000)) : null;
+    const entry: HeartbeatEntry = {
+      t: new Date(nowMs).toISOString(),
+      event: "START",
+      cursor,
+      cursorAgeSec,
+      lastLedger,
+      recordsSeen,
+    };
+    appendHeartbeat(deps.heartbeatPath, entry);
+    return entry;
+  };
+
+  const pollOnce = async () => {
+    let opsProcessed = 0;
+    const hadCursor = cursor !== null;
+
+    if (!hadCursor) {
+      const url = `${HORIZON_MAINNET}/accounts/${REFLECTOR_DEX_ADMIN}/operations?limit=10&order=desc&include_failed=false`;
+      const j = await deps.fetchJson(url);
+      const rawRecs: any[] = j._embedded?.records ?? [];
+      const ordered = [...rawRecs].reverse();
+      for (const op of ordered) {
+        opsProcessed++;
+        cursor = op.paging_token;
+        const decoded = decodeOp(op);
+        if (!decoded) continue;
+        recordsSeen++;
+        lastLedger = decoded.ledger;
+        const bucketMap = new Map<number, BucketInfo>();
+        const startSec = decoded.tsSec - 300;
+        for (const a of deps.watched) {
+          const b = await fetchBucket(a, startSec).catch(() => ({ trades: 0, usdVolume: 0, expectedPrice: null }));
+          bucketMap.set(a.index, b);
+        }
+        const alerts = evaluator.evaluateRecord(
+          decoded,
+          deps.watched,
+          (a) => bucketMap.get(a.index) ?? { trades: 0, usdVolume: 0, expectedPrice: null }
+        );
+        for (const alert of alerts) {
+          if (!meetsMinSeverity(alert.severity, minSev)) continue;
+          await emit(alert);
+        }
+      }
+    } else {
+      // Paginate forward from stored cursor so downtime catch-up misses zero records
+      for (let page = 0; page < 20; page++) {
+        const url = `${HORIZON_MAINNET}/accounts/${REFLECTOR_DEX_ADMIN}/operations?cursor=${encodeURIComponent(cursor!)}&limit=50&order=asc&include_failed=false`;
+        const j = await deps.fetchJson(url);
+        const rawRecs: any[] = j._embedded?.records ?? [];
+        if (rawRecs.length === 0) break;
+        for (const op of rawRecs) {
+          opsProcessed++;
+          cursor = op.paging_token;
+          const decoded = decodeOp(op);
+          if (!decoded) continue;
+          recordsSeen++;
+          lastLedger = decoded.ledger;
+          const bucketMap = new Map<number, BucketInfo>();
+          const startSec = decoded.tsSec - 300;
+          for (const a of deps.watched) {
+            const b = await fetchBucket(a, startSec).catch(() => ({ trades: 0, usdVolume: 0, expectedPrice: null }));
+            bucketMap.set(a.index, b);
+          }
+          const alerts = evaluator.evaluateRecord(
+            decoded,
+            deps.watched,
+            (a) => bucketMap.get(a.index) ?? { trades: 0, usdVolume: 0, expectedPrice: null }
+          );
+          for (const alert of alerts) {
+            if (!meetsMinSeverity(alert.severity, minSev)) continue;
+            await emit(alert);
+          }
+        }
+        if (rawRecs.length < 50) break;
+      }
+    }
+
+    const nowIso = new Date(now()).toISOString();
+    if (cursor !== null) {
+      cursorUpdatedAt = nowIso;
+      writeStoredCursor(deps.cursorPath, {
+        cursor,
+        updatedAt: cursorUpdatedAt,
+        lastLedger,
+        recordsSeen,
+      });
+    }
+    appendHeartbeat(deps.heartbeatPath, {
+      t: nowIso,
+      lastLedger,
+      recordsSeen,
+    });
+
+    return { opsProcessed, recordsSeen, lastLedger, cursor };
+  };
+
+  return {
+    recordStart,
+    pollOnce,
+    getState: () => ({ cursor, lastLedger, recordsSeen }),
+  };
+}
+
 export async function runLiveOracleWatch(opts: {
   assetsSpec?: string[];
   poolId?: string;
   fullPoolId?: boolean;
   logPath?: string;
+  cursorPath?: string;
+  heartbeatPath?: string;
   webhookUrl?: string;
   intervalSec?: number;
   once?: boolean;
@@ -244,45 +449,37 @@ export async function runLiveOracleWatch(opts: {
   const thresholds = { ...DEFAULT_WATCH_THRESHOLDS, ...(opts.thresholds ?? {}) };
   const evaluator = new OracleWatchEvaluator(thresholds, poolCtx);
   const pollMs = Math.max(10, opts.intervalSec ?? 30) * 1000;
-  let cursor = "now";
+  const cursorPath = path.resolve(opts.cursorPath ?? "logs/oracle-watch.cursor");
+  const heartbeatPath = path.resolve(opts.heartbeatPath ?? "logs/oracle-watch.heartbeat.jsonl");
 
-  // On first poll (--once or startup), grab the latest 10 operations
-  const poll = async (initial: boolean) => {
-    const url = initial
-      ? `${HORIZON_MAINNET}/accounts/${REFLECTOR_DEX_ADMIN}/operations?limit=10&order=desc&include_failed=false`
-      : `${HORIZON_MAINNET}/accounts/${REFLECTOR_DEX_ADMIN}/operations?cursor=${encodeURIComponent(cursor)}&limit=50&order=asc&include_failed=false`;
-    const j = await fetchJsonRetry(url);
-    const rawRecs: any[] = j._embedded?.records ?? [];
-    const ordered = initial ? [...rawRecs].reverse() : rawRecs;
-    for (const op of ordered) {
-      cursor = op.paging_token;
-      const decoded: DecodedSetPriceRecord | null = decodeSetPriceOperation(op);
-      if (!decoded) continue;
-      const bucketMap = new Map<number, BucketInfo>();
-      const startSec = decoded.tsSec - 300;
-      for (const a of watched) {
-        const b = await fetchBucketTradesForAsset(a, startSec).catch(() => ({
-          trades: 0,
-          usdVolume: 0,
-          expectedPrice: null,
-        }));
-        bucketMap.set(a.index, b);
-      }
-      const alerts = evaluator.evaluateRecord(decoded, watched, (a) => bucketMap.get(a.index) ?? { trades: 0, usdVolume: 0, expectedPrice: null });
-      const minSev = opts.minSeverity ?? "warning";
-      for (const alert of alerts) {
-        if (!meetsMinSeverity(alert.severity, minSev)) continue;
-        await emitAlert(alert, opts.logPath, opts.webhookUrl);
-      }
-    }
-  };
+  const poller = createOracleWatchPoller({
+    watched,
+    evaluator,
+    minSeverity: opts.minSeverity ?? "warning",
+    cursorPath,
+    heartbeatPath,
+    fetchJson: (url) => fetchJsonRetry(url),
+    fetchBucket: fetchBucketTradesForAsset,
+    emit: (alert) => emitAlert(alert, opts.logPath, opts.webhookUrl),
+  });
 
-  await poll(true);
+  if (!opts.once) {
+    poller.recordStart();
+  }
+  await poller.pollOnce();
   if (opts.once) return;
   for (;;) {
     await new Promise((r) => setTimeout(r, pollMs));
-    await poll(false).catch((err) => {
-      process.stderr.write(`oracle watch poll error: ${err instanceof Error ? err.message : String(err)}\n`);
+    await poller.pollOnce().catch((err) => {
+      const msg = err instanceof Error ? err.message : String(err);
+      process.stderr.write(`oracle watch poll error: ${msg}\n`);
+      const st = poller.getState();
+      appendHeartbeat(heartbeatPath, {
+        t: new Date().toISOString(),
+        lastLedger: st.lastLedger,
+        recordsSeen: st.recordsSeen,
+        error: msg,
+      });
     });
   }
 }

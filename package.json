@@ -18,7 +18,7 @@
     "web": "npm --prefix web run dev",
     "web:build": "npm --prefix web run build",
     "jobs:install": "bash scripts/install-launchd.sh",
-    "jobs:status": "launchctl list | grep thinice || echo 'No thinice launchd jobs loaded'",
+    "jobs:status": "node scripts/jobs-status.mjs",
     "jobs:uninstall": "bash scripts/uninstall-launchd.sh",
     "evidence": "node scripts/run-evidence.mjs"
   },
