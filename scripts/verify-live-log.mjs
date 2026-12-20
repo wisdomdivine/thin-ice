@@ -1,8 +1,8 @@
 #!/usr/bin/env node
 /**
- * Randomly samples up to 20 alert records from logs/oracle-watch.jsonl, re-fetches each
- * txHash from Horizon (/transactions/{hash}/operations), decodes set_price with our shared
- * v1/v2 decoder, and verifies ts, asset index, and price match the log.
+ * Randomly samples up to 50 alert records (or all if fewer) from logs/oracle-watch.jsonl,
+ * re-fetches each txHash from Horizon (/transactions/{hash}/operations), decodes set_price
+ * with our shared v1/v2 decoder, and verifies ts, asset index, and price match the log.
  */
 import fs from "node:fs";
 import path from "node:path";
@@ -38,7 +38,7 @@ for (let i = pool.length - 1; i > 0; i--) {
   const j = Math.floor(Math.random() * (i + 1));
   [pool[i], pool[j]] = [pool[j], pool[i]];
 }
-const sample = pool.slice(0, 20);
+const sample = pool.slice(0, 50);
 
 let pass = 0;
 let fail = 0;
