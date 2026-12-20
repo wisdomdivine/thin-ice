@@ -52,3 +52,4 @@ When a `JUMP` (critical) or sustained `DEVIATION` alert fires for a reserve with
 - **One-way transitions:** Less restrictive status changes can be blocked by backstop state.
 - **No automated on-chain action:** Thin Ice is strictly read-only. It emits alerts and runbook guidance; it never signs or submits transactions.
 - **Live AMM gap:** Expected VWAP during live monitoring uses SDEX + Classic LP volume only; AMM volume is not modeled live, so `DEVIATION` alerts represent upper bounds.
+- **Feed outage risk (separate from manipulation):** Per `oracle-aggregator/src/price_data.rs:9-59` and `blend-contracts-v2/pool/src/pool/pool.rs:119-131` (`reproduced from source; not tested on-chain`), if no record exists within `max_age`, `lastprice` returns `None` and Blend's `unwrap_optimized()` reverts, which can block borrows and liquidations until updates resume. Monitor `ORACLE_LIVENESS` separately from `JUMP`.
