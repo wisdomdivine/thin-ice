@@ -17,6 +17,7 @@
     "web:setup": "npm --prefix web ci",
     "web": "npm --prefix web run dev",
     "web:build": "npm --prefix web run build",
+    "web:check-dist": "node scripts/check-dist.mjs",
     "jobs:install": "bash scripts/install-launchd.sh",
     "jobs:status": "node scripts/jobs-status.mjs",
     "jobs:uninstall": "bash scripts/uninstall-launchd.sh",
