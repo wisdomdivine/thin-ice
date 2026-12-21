@@ -18,6 +18,7 @@
     "web": "npm --prefix web run dev",
     "web:build": "npm --prefix web run build",
     "web:check-dist": "node scripts/check-dist.mjs",
+    "release:check": "node scripts/release-check.mjs",
     "jobs:install": "bash scripts/install-launchd.sh",
     "jobs:status": "node scripts/jobs-status.mjs",
     "jobs:uninstall": "bash scripts/uninstall-launchd.sh",

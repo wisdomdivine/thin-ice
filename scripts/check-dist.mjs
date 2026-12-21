@@ -5,14 +5,29 @@
  *  - absolute local paths (/Users/)
  *  - "localhost"
  *  - API-key-like strings
+ *
+ * Flags:
+ *  --dist <dir>             Directory to scan (default: web/dist)
+ *  --local-pools <path>     Path to .local-pools.json (default: .local-pools.json)
+ *  --require-local-pools    Exit 1 if .local-pools.json is missing (default: warn & continue)
+ *
  * Fails loudly (exit 1) on any hit without printing secret values or active pool IDs.
  */
 import fs from "node:fs";
 import path from "node:path";
 
-const DIST_DIR = path.resolve(process.cwd(), "web/dist");
 const HISTORICAL_POOL = "CCCCIQSDILITHMM7PBSLVDT5MISSY7R26MNZXCX4H7J5JQ5FPIYOGYFS";
 const TEXT_EXTS = new Set([".html", ".js", ".mjs", ".css", ".json", ".jsonl", ".md", ".svg", ".txt", ".map"]);
+
+const args = process.argv.slice(2);
+function getFlagValue(name) {
+  const idx = args.indexOf(name);
+  return idx >= 0 && idx + 1 < args.length ? args[idx + 1] : null;
+}
+
+const DIST_DIR = path.resolve(process.cwd(), getFlagValue("--dist") ?? "web/dist");
+const localPoolsPath = path.resolve(process.cwd(), getFlagValue("--local-pools") ?? ".local-pools.json");
+const requireLocalPools = args.includes("--require-local-pools");
 
 if (!fs.existsSync(DIST_DIR)) {
   console.error(`Missing build directory: ${DIST_DIR}. Run 'npm run web:build' first.`);
@@ -21,8 +36,9 @@ if (!fs.existsSync(DIST_DIR)) {
 
 // Load active pool IDs from local untracked file if present
 const activePoolIds = new Set();
-const localPoolsPath = path.resolve(process.cwd(), ".local-pools.json");
+let localPoolsPresent = false;
 if (fs.existsSync(localPoolsPath)) {
+  localPoolsPresent = true;
   const raw = JSON.parse(fs.readFileSync(localPoolsPath, "utf8"));
   const arr = Array.isArray(raw) ? raw : raw.pools || raw.poolIds || Object.values(raw).flat();
   for (const item of arr) {
@@ -31,6 +47,11 @@ if (fs.existsSync(localPoolsPath)) {
       activePoolIds.add(id);
     }
   }
+} else if (requireLocalPools) {
+  console.error(`FAILED: --require-local-pools was set, but ${localPoolsPath} does not exist.`);
+  process.exit(1);
+} else {
+  console.warn(`WARN: ${path.basename(localPoolsPath)} not found; skipping active-pool check. Run locally with --require-local-pools before deploying.`);
 }
 
 const API_KEY_PATTERNS = [
@@ -78,9 +99,15 @@ for (const file of files) {
   }
 }
 
-console.log(`Scanned ${files.length} text file(s) in web/dist (checked ${activePoolIds.size} active pool ID(s) from .local-pools.json).`);
+console.log(
+  `Scanned ${files.length} text file(s) in ${path.relative(process.cwd(), DIST_DIR) || DIST_DIR} (` +
+    (localPoolsPresent
+      ? `checked ${activePoolIds.size} active pool ID(s) from ${path.basename(localPoolsPath)}`
+      : `active-pool check skipped: missing ${path.basename(localPoolsPath)}`) +
+    `).`
+);
 if (hits.length > 0) {
-  console.error(`\nFAILED: ${hits.length} forbidden hit(s) found in web/dist:`);
+  console.error(`\nFAILED: ${hits.length} forbidden hit(s) found:`);
   for (const h of hits) {
     console.error(`  - [${h.rule}] ${h.file} (${h.detail})`);
   }
