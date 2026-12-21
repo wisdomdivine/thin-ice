@@ -21,7 +21,7 @@ Replays the Feb 22, 2026 YieldBlox exploit from SHA-256-verified pinned fixtures
 ### Other Commands
 
 ```bash
-npm test                                    # builds via pretest, runs 31/31 root tests (11 suites)
+npm test                                    # builds via pretest, runs 39/39 root tests (13 suites)
 npm --prefix web test                       # runs 2/2 web shared-math parity tests
 npm run demo:live                           # live 24h metrics for XLM, USDC, EURC, USTRY
 npm run thinice -- replay yieldblox --json  # JSON replay report
@@ -92,7 +92,7 @@ USTRY's collateral factor was set to `0` after the incident; its Feb 21 grade in
 | **Working Product (30)** | `npm ci && npm run demo` runs offline in **`~4s`** (measured `3.45s` in a fresh clone); `.github/workflows/ci.yml` runs typecheck (root + `web/`), tests, demo, and clean-checkout verification; `thinice scan` and `thinice watch` run read-only against mainnet (Protocol 30, `@stellar/stellar-sdk@17.4.0`). |
 | **Innovation (25)** | Distinct from **read-time price guards** (which reject bad ticks at borrow time), **static contract scanners** (which check Soroban code), and **post-incident forensics** (which explain past attacks), Thin Ice scores *pre-attack* listing fragility via `print_to_move` and reproduces Reflector `CALI2BY...` (`fixtures/reflector_week_2026_02_15.json`): **`553/553` (`100%`) exact 14-decimal integer matches** using `MIN_VOLUME = 100` stroops, and **`1,452/1,452`** empty-bucket repeats. |
 | **Market Fit (25)** | Built around three workflows: curators screening collateral (`metric`), risk teams alerting live (`watch`), and auditors attaching deterministic JSON (`replay`/`scan`), with `NOT_ASSESSED` guards for non-DEX-only feeds. **External validation:** none recorded yet. To validate on your own assets, follow [docs/VALIDATION.md](docs/VALIDATION.md). |
-| **Code Quality (20)** | Strict TypeScript, frozen `contracts/types.ts`, zero API keys, **no active pool IDs in tracked files**, **`31/31` root tests (`11` suites) + `2/2` web math tests** (`engine.test.ts`, `blend.test.ts`, `cli.test.ts`, `watch.test.ts`, `report.test.ts`, `oracle.test.ts`, `web/tests/math.test.mjs`), SHA-256 fixture manifest, [SECURITY.md](SECURITY.md), [CONTRIBUTING.md](CONTRIBUTING.md). |
+| **Code Quality (20)** | Strict TypeScript, frozen `contracts/types.ts`, zero API keys, **no active pool IDs in tracked files**, **`39/39` root tests (`13` suites) + `2/2` web math tests** (`engine.test.ts`, `blend.test.ts`, `cli.test.ts`, `watch.test.ts`, `report.test.ts`, `oracle.test.ts`, `checkDist.test.ts`, `web/tests/math.test.mjs`), SHA-256 fixture manifest, [SECURITY.md](SECURITY.md), [CONTRIBUTING.md](CONTRIBUTING.md). |
 
 ---
 
