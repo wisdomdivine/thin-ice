@@ -4,7 +4,7 @@
 
 **A $5.35 trade set the oracle price that let about $10.8M be borrowed out of a lending pool. Thin Ice reproduces that price to the 14th digit from public trades and shows the weakness was visible for a week.**
 
-**Live dashboard:** `<PLACEHOLDER_CLOUDFLARE_PAGES_URL>` (runs in the browser from pinned snapshots; optional read-only Live Mode calls Horizon directly).
+**Live dashboard:** https://thin-ice-b74bbe0c.pages.dev (runs in the browser from pinned snapshots; optional read-only Live Mode calls Horizon directly).
 
 ---
 
