@@ -16,7 +16,7 @@ Expected runtime: **`~4s`** (measured `3.45s` in a fresh clone). Replays the Feb
 npm test
 ```
 
-`pretest` runs `npm run build` automatically. Runs **`39/39` root tests across `13` suites** (plus `npm --prefix web test`: **`2/2`** shared-math parity tests), including:
+`pretest` runs `npm run build` automatically. Runs **`41/41` root tests across `14` suites** (plus `npm --prefix web test`: **`2/2`** shared-math parity tests), including:
 - Exact 14-decimal integer match: `53475699n * 10n ** 14n / 501003n === 10673728301028137n`
 - Full-week reproduction: **`553/553` (100.00%)** active Reflector `set_price` records matched to all 14 decimal digits (`MIN_VOLUME = 100` stroops)
 - `cli.test.ts` verifying `web/public/report.json` replay and dual grades match CLI engine output

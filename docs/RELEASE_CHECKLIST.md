@@ -26,7 +26,7 @@ npm --prefix web exec tsc -- --noEmit
 npm run web:build
 npm --prefix web test
 ```
-- [ ] Confirm `npm test` reports **`39/39` pass** (`13` suites) and `npm --prefix web test` reports **`2/2` pass**.
+- [ ] Confirm `npm test` reports **`41/41` pass** (`14` suites) and `npm --prefix web test` reports **`2/2` pass**.
 - [ ] Confirm `npm run demo` prints `$106.737283` and `0.0000%` error.
 - [ ] Confirm GitHub Actions **CI badge** at the top of `README.md` is green on `main`.
 
