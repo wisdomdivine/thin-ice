@@ -1,0 +1,40 @@
+# Drop-in GitHub Actions workflow: weekly collateral manipulation-cost gate.
+# Fails if any watched asset's p50 10x print_to_move drops below MIN_PRINT_10X_USD.
+# Copy to .github/workflows/collateral-gate.yml and adjust ASSETS / MIN_PRINT_10X_USD.
+name: Collateral Risk Gate
+
+on:
+  schedule:
+    - cron: "0 9 * * 1" # Every Monday at 09:00 UTC
+  workflow_dispatch:
+
+env:
+  ASSETS: "XLM EURC"
+  MIN_PRINT_10X_USD: "500"
+
+jobs:
+  check-print-to-move:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22.12.0"
+          cache: "npm"
+      - run: npm ci && npm run build
+      - name: Evaluate print_to_move (k=10)
+        run: |
+          node dist/packages/cli/src/index.js metric ${ASSETS} --json > metric-report.json
+          node -e '
+            const fs = require("fs");
+            const floor = Number(process.env.MIN_PRINT_10X_USD);
+            const rows = JSON.parse(fs.readFileSync("metric-report.json", "utf8"));
+            let failed = 0;
+            for (const r of rows) {
+              const k10 = Number(r.printToMove?.k10 ?? 0);
+              const ok = k10 >= floor;
+              console.log(`${ok ? "PASS" : "FAIL"} ${r.asset}: p50 print_to_move_10x=$${k10.toFixed(2)} (floor $${floor.toFixed(2)}, empty=${r.pctEmptyBuckets}%)`);
+              if (!ok) failed++;
+            }
+            if (failed > 0) process.exit(1);
+          '
