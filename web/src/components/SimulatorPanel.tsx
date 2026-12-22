@@ -22,6 +22,8 @@ export function SimulatorPanel({ data }: { data: InspectorData | null }) {
   const [washBase, setWashBase] = useState("0.0501003");
   const [washPrice, setWashPrice] = useState("106.73728301028137");
   const [bucketQ, setBucketQ] = useState("100");
+  const [poolLiquidityUsd, setPoolLiquidityUsd] = useState("10000000");
+  const [collateralFactor, setCollateralFactor] = useState("0.75");
   const [presetMsg, setPresetMsg] = useState<string | null>(null);
 
   const loadYieldBloxPreset = () => {
@@ -79,6 +81,17 @@ export function SimulatorPanel({ data }: { data: InspectorData | null }) {
 
   const qNum = Number(bucketQ);
   const safeQ = Number.isFinite(qNum) && qNum > 0 ? qNum : 0;
+
+  // Hypothetical blast-radius arithmetic (no active pool IDs)
+  const washCostUsd = Number(wq) / 1e7;
+  const rawPoolLiq = Number(poolLiquidityUsd);
+  const poolLiq = Number.isFinite(rawPoolLiq) && rawPoolLiq > 0 ? rawPoolLiq : 0;
+  const rawCf = Number(collateralFactor);
+  const cf = Number.isFinite(rawCf) ? Math.min(0.95, Math.max(0.1, rawCf)) : 0.75;
+  const inflatedCollateralUsd = (Number(wb) / 1e7) * vwapUsd;
+  const maxBorrowableUsd = Math.min(poolLiq, inflatedCollateralUsd * cf);
+  const impliedLeverage = washCostUsd > 0 ? maxBorrowableUsd / washCostUsd : 0;
+  const poolSharePct = poolLiq > 0 ? (maxBorrowableUsd / poolLiq) * 100 : 0;
 
   return (
     <div className="space-y-6">
@@ -186,6 +199,69 @@ export function SimulatorPanel({ data }: { data: InspectorData | null }) {
             </div>
           ))}
         </div>
+      </div>
+
+      <div className="rounded-xl border border-[#ECEEF2] bg-white p-6">
+        <h3 className="text-[15px] font-medium text-[#1E2433]">Hypothetical Blast-Radius Calculator</h3>
+        <p className="mt-1 text-[13px] text-[#6B7280]">
+          Hypothetical pool parameters only; illustrates how a thin-bucket wash print compares against borrowing power at the resulting VWAP. Not a prediction or exploit guide.
+        </p>
+
+        <div className="mt-5 grid gap-5 sm:grid-cols-2">
+          <label className="block text-[13px] text-[#374151]">
+            Hypothetical pool liquidity: <span className="font-medium text-[#1E2433]">{fmtUsd(poolLiq)}</span>
+            <input
+              type="range"
+              min="100000"
+              max="50000000"
+              step="100000"
+              value={poolLiquidityUsd}
+              onChange={(e) => setPoolLiquidityUsd(e.target.value)}
+              className="mt-2 w-full accent-[#4F46E5]"
+            />
+          </label>
+          <label className="block text-[13px] text-[#374151]">
+            Collateral factor (cF): <span className="font-medium text-[#1E2433]">{cf.toFixed(2)}</span>
+            <input
+              type="range"
+              min="0.1"
+              max="0.95"
+              step="0.05"
+              value={collateralFactor}
+              onChange={(e) => setCollateralFactor(e.target.value)}
+              className="mt-2 w-full accent-[#4F46E5]"
+            />
+          </label>
+        </div>
+
+        <div className="mt-6 grid gap-4 border-t border-[#ECEEF2] pt-5 sm:grid-cols-3">
+          <div>
+            <div className="text-[12px] text-[#6B7280]">Wash-print notional (above)</div>
+            <div className="mt-1 text-[16px] font-semibold text-[#1E2433]">{fmtUsd(washCostUsd)}</div>
+          </div>
+          <div>
+            <div className="text-[12px] text-[#6B7280]">Max borrowable at inflated VWAP</div>
+            <div className="mt-1 text-[16px] font-semibold text-[#4F46E5]">{fmtUsd(maxBorrowableUsd)}</div>
+            <div className="mt-0.5 text-[11.5px] text-[#6B7280]">
+              {poolSharePct.toFixed(2)}% of hypothetical pool
+            </div>
+          </div>
+          <div>
+            <div className="text-[12px] text-[#6B7280]">Implied ratio (borrow / wash cost)</div>
+            <div className="mt-1 text-[16px] font-semibold text-[#0D9488]">{impliedLeverage.toFixed(2)}x</div>
+            <div className="mt-0.5 text-[11.5px] text-[#6B7280]">Single-print collateral only</div>
+          </div>
+        </div>
+
+        <div className="mt-4 h-2 w-full overflow-hidden rounded-full bg-[#ECEEF2]">
+          <div
+            className="h-full bg-[#4F46E5] transition-all duration-200"
+            style={{ width: `${Math.min(100, Math.max(0.5, poolSharePct))}%` }}
+          />
+        </div>
+        <p className="mt-2 text-[11.5px] text-[#6B7280]">
+          Note: With separate pre-deposited collateral (as in YieldBlox), a single {fmtUsd(washCostUsd)} print can inflate much larger balances across the entire pool.
+        </p>
       </div>
     </div>
   );

@@ -34,7 +34,44 @@ export function LiveChecker() {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [result, setResult] = useState<LiveResult | null>(null);
+  const [receiptCopied, setReceiptCopied] = useState(false);
   const cacheRef = useRef<Map<string, LiveResult>>(new Map());
+
+  const buildMarkdownReceipt = (r: LiveResult) =>
+    [
+      `# Thin Ice Risk Receipt: ${r.spec}`,
+      ``,
+      `- **Window:** Last 7 days (300s SDEX/USDC buckets, Horizon read-only)`,
+      `- **Active buckets:** ${r.activeBuckets}/${TOTAL_7D_BUCKETS}`,
+      `- **Empty-bucket rate:** ${r.emptyPct.toFixed(1)}%`,
+      `- **p50 bucket volume (Q):** ${fmtUsd(r.p50)}`,
+      `- **print_to_move (k=2x):** ${fmtUsd(r.k2)}`,
+      `- **print_to_move (k=10x):** ${fmtUsd(r.k10)}`,
+      `- **print_to_move (k=100x):** ${fmtUsd(r.k100)}`,
+      ``,
+      `> Heuristic estimate only. Direct USDC pair only; excludes cross-pair and AMM volume.`,
+    ].join("\n") + "\n";
+
+  const handleCopyReceipt = async (r: LiveResult) => {
+    try {
+      await navigator.clipboard.writeText(buildMarkdownReceipt(r));
+      setReceiptCopied(true);
+      window.setTimeout(() => setReceiptCopied(false), 1500);
+    } catch {
+      // clipboard blocked
+    }
+  };
+
+  const handleDownloadReceipt = (r: LiveResult) => {
+    const blob = new Blob([buildMarkdownReceipt(r)], { type: "text/markdown" });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    const slug = r.spec.split(":")[0].toLowerCase().replace(/[^a-z0-9_-]/g, "");
+    a.href = url;
+    a.download = `thin-ice-receipt-${slug}.md`;
+    a.click();
+    URL.revokeObjectURL(url);
+  };
 
   const runCheck = async (target: string) => {
     const clean = target.trim();
@@ -223,6 +260,45 @@ export function LiveChecker() {
                   );
                 })}
               </svg>
+
+              <div className="border-t border-[#ECEEF2] pt-4">
+                <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
+                  <span className="text-[12.5px] font-medium text-[#1E2433]">
+                    Break-point curve (cost to move 300s VWAP)
+                  </span>
+                  <div className="flex items-center gap-2">
+                    <button
+                      type="button"
+                      onClick={() => void handleCopyReceipt(result)}
+                      className="cursor-pointer rounded-md border border-[#ECEEF2] px-2.5 py-1 text-[12px] text-[#374151] transition-colors hover:border-[#4F46E5] hover:text-[#4F46E5]"
+                    >
+                      {receiptCopied ? "Copied receipt" : "Copy Markdown receipt"}
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => handleDownloadReceipt(result)}
+                      className="cursor-pointer rounded-md border border-[#ECEEF2] px-2.5 py-1 text-[12px] text-[#374151] transition-colors hover:border-[#4F46E5] hover:text-[#4F46E5]"
+                    >
+                      Download .md
+                    </button>
+                  </div>
+                </div>
+                <div className="grid grid-cols-5 gap-2">
+                  {[2, 5, 10, 25, 100].map((k) => {
+                    const cost = printToMove(result.p50, k);
+                    const pct = Math.max(6, (Math.log10(cost + 1) / Math.log10(result.k100 + 1)) * 100);
+                    return (
+                      <div key={k} className="rounded-lg border border-[#ECEEF2] px-2.5 py-2">
+                        <div className="text-[11px] text-[#6B7280]">{k}x move</div>
+                        <div className="mt-0.5 text-[12.5px] font-medium text-[#1E2433]">{fmtUsd(cost)}</div>
+                        <div className="mt-1.5 h-1.5 w-full overflow-hidden rounded-full bg-[#ECEEF2]">
+                          <div className="h-full bg-[#4F46E5]" style={{ width: `${Math.min(100, pct)}%` }} />
+                        </div>
+                      </div>
+                    );
+                  })}
+                </div>
+              </div>
             </div>
           )}
         </div>
