@@ -13,6 +13,9 @@ import { InspectorDrawer, type InspectionSpec } from "./components/InspectorDraw
 import { ImportViewer } from "./components/ImportViewer";
 import { ThresholdLab } from "./components/ThresholdLab";
 import { LiveChecker } from "./components/LiveChecker";
+import { LiveOracleHeartbeat } from "./components/LiveOracleHeartbeat";
+import { AttackReplayHero } from "./components/AttackReplayHero";
+import { WebhookPreview } from "./components/WebhookPreview";
 
 type TimelineEvent = {
   t: string;
@@ -344,6 +347,18 @@ export function App() {
       <Header />
 
       <main className="mx-auto w-full max-w-5xl flex-1 px-4 py-10 sm:px-6 md:px-10 md:py-14">
+        <LiveOracleHeartbeat />
+
+        {report && (
+          <AttackReplayHero
+            timeline={report.replay.timeline}
+            onchainPrice14={report.replay.onchainPrice}
+            exposureUsd={report.gradesMeta.historicalYieldBlox.exposureUsd}
+            jumpLeadLabel="5m 28s"
+            onJumpToSimulator={() => setTab("simulator")}
+          />
+        )}
+
         <motion.div
           initial={{ opacity: 0, y: 10 }}
           animate={{ opacity: 1, y: 0 }}
@@ -524,6 +539,11 @@ export function App() {
                       />
                     ))}
                   </div>
+                  <WebhookPreview
+                    alert={report.oracleWatchEvents.find((e) => e.kind === "JUMP")}
+                    exposureUsd={report.gradesMeta.historicalYieldBlox.exposureUsd}
+                    leadLabel="5m 28s"
+                  />
                 </div>
               )}
             </motion.section>
