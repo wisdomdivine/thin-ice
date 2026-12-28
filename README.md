@@ -6,6 +6,8 @@
 
 **Live dashboard:** https://eac13a0b-755c-4572-bf4a-8a07f17fa7ab.pages.dev (runs in the browser from pinned snapshots; optional read-only Live Mode calls Horizon directly).
 
+**Demo video (52s):** https://youtu.be/v-2_SAtlKmM ([captions `.srt`](docs/assets/thin-ice-launch-v2.srt))
+
 ---
 
 ## How to run (one command)

@@ -1,0 +1,43 @@
+1
+00:00:00,200 --> 00:00:06,450
+How a $5.35 trade set the oracle price behind a $10.8M drain.
+
+2
+00:00:06,650 --> 00:00:08,650
+First came an extreme sell offer.
+
+3
+00:00:09,050 --> 00:00:10,600
+Then a tiny wash trade.
+
+4
+00:00:10,850 --> 00:00:16,050
+At 00:15:22, the oracle price stepped from $1 to $106.
+
+5
+00:00:16,500 --> 00:00:19,550
+Here is the real replay scrubber right at that timestamp.
+
+6
+00:00:22,150 --> 00:00:28,350
+Thin Ice reproduces all 553 active Reflector records to the 14th digit. 0% error.
+
+7
+00:00:28,600 --> 00:00:32,050
+That alert landed 5 minutes and 28 seconds before the first borrow.
+
+8
+00:00:32,350 --> 00:00:37,550
+If an admin acted, On-Ice would disable new borrowing. Per Blend docs, untested on-chain.
+
+9
+00:00:37,900 --> 00:00:44,100
+Check any classic Stellar asset before listing it. Our live watcher tracks Reflector records with zero API keys.
+
+10
+00:00:44,700 --> 00:00:48,000
+Run one command locally. Read-only. No keys.
+
+11
+00:00:49,900 --> 00:00:52,800
+Thin Ice. Built on Stellar.
